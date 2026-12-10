@@ -1,0 +1,13 @@
+# product-architect workspace state
+.worktrees/
+.pa/
+.pa-session
+.pa-trunk
+design/.applying
+design/.regold-queue
+**/design/.regold-queue
+**/design/.applying
+design/.applying.d/
+**/design/.applying.d/
+.gate/
+.opencode/agent/pa-*.md
