@@ -1,0 +1,13 @@
+# product-architect roadmap (references/roadmaps.md)
+name: server-m1
+order: 1
+hold: false
+status: planned
+rounds: 12
+jobs:
+  design: 3
+  apply: 2
+stall_minutes: 60.0
+deltas: []
+preflight:
+  state: pending
