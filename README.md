@@ -1,10 +1,10 @@
 # MapFi — server (Rust)
 
-This folder will become the measurement-server repository.
+This is the measurement-server repository.
 
 ## Read first
 
-- [`INTERFACE.md`](INTERFACE.md) — **normative** contract. Implement exactly §2 (mDNS/TXT/SRV), §3–§6 (HTTP endpoints, error model, measurement semantics), §7 (versioning), **§8 (portability — binding)**, §12 (conformance checklist).
+- [`INTERFACE.md`](INTERFACE.md) — **normative** contract. Implement exactly §2 (mDNS/TXT/SRV), §3–§6 (HTTP endpoints, error model, measurement semantics), §7 (versioning), **§10 (portability — binding)**, §15 (conformance checklist).
 - [`SPEC.md`](SPEC.md) — product context; §5 architecture and §6 server summary.
 
 When this folder is split into its own repo, copy `INTERFACE.md` to the repo root and keep it byte-identical to the app's copy; any protocol change bumps `protocol`.
@@ -17,4 +17,4 @@ When this folder is split into its own repo, copy `INTERFACE.md` to the repo roo
 - No persistence of client data, no logs of measurements, no outbound Internet calls.
 - `mapfi-server selftest` must print an all-ok JSON report — this is the OS-independent conformance check.
 
-Rust interface stubs and the Tier-1/Tier-2 verification matrix are in [`INTERFACE.md` §8 and §10](INTERFACE.md).
+Rust interface stubs are in [`INTERFACE.md` §13](INTERFACE.md); the Tier-1/Tier-2 verification matrix is in [§10](INTERFACE.md).
