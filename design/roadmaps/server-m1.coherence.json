@@ -38,7 +38,7 @@
     "id": 2,
     "kind": "reconfirm",
     "member": "server-protocol-core",
-    "status": "pending"
+    "status": "done"
    },
    {
     "cls": 1,
