@@ -2,7 +2,7 @@ id: server-mdns-responder
 title: In-process pure-Rust mDNS responder
 priority: high
 lane: full
-maturity: golden
+maturity: applying
 review:
   rounds: 3
   lane: full
@@ -323,3 +323,8 @@ authoring:
     verified: true
     model: smartrouter/hy4-flash
     label: Author mdns responder delta
+effort:
+  started: 2026-12-11T18:49:08+00:00
+  pre_impl: 0dd250a6567adf50ab96d87fc7d741f0850555af
+branch: feature/server-mdns-responder
+apply_authorization: grant e3243d (2/3)

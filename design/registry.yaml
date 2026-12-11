@@ -1,9 +1,9 @@
-generated_against: ea1ff9d168010dc71cefecf57fac8ca3246262e8
+generated_against: 0dd250a6567adf50ab96d87fc7d741f0850555af
 deltas:
 - id: server-mdns-responder
   title: In-process pure-Rust mDNS responder
   priority: high
-  maturity: golden
+  maturity: applying
   baseline: afb949bac21ac1b2c7b2c5a4ca58eed20cbafd2f
   flag: clean
   intersecting:
