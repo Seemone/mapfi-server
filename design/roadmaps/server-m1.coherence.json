@@ -1,0 +1,69 @@
+{
+ "batch": null,
+ "collected": {
+  "at": "2026-12-11T07:12:52+01:00",
+  "bytes": 11983,
+  "content_sha": "e0d6943198b8e410b90b2754f9477de7c8f094a3d8bdbf20422046a703a3a5a1",
+  "lines": 198,
+  "members": 3
+ },
+ "confirm": {},
+ "confirmed": null,
+ "dismissed": {},
+ "history": [],
+ "migrated_from": null,
+ "redesign_owed": [],
+ "round": 1,
+ "rounds": [
+  {
+   "blocking": {},
+   "classes": {
+    "server-conformance-matrix": {
+     "class": 1,
+     "state": "intent"
+    },
+    "server-mdns-responder": {
+     "class": 1,
+     "state": "intent"
+    },
+    "server-protocol-core": {
+     "class": 1,
+     "state": "intent"
+    }
+   },
+   "cost": {
+    "author": 0,
+    "reads": 0,
+    "tokens": {
+     "author": null,
+     "reads": null,
+     "root": null,
+     "source": "none"
+    },
+    "wall_s": 0
+   },
+   "dispatch": {},
+   "doc_bytes": 11983,
+   "doc_lines": 198,
+   "doc_sha": "c3c45d1aeb21bd4b75a52071c5942ab63d4be58130a5947d6d6047dd195153dc",
+   "doc_sha_after": null,
+   "growth": {},
+   "members": 3,
+   "n": 1,
+   "phase": "reads",
+   "problems": {},
+   "reads": {},
+   "reissues": {},
+   "rulings_sha": "",
+   "started": "2026-12-11T07:12:52+01:00",
+   "stop": null,
+   "t_start": 1796969572.280315
+  }
+ ],
+ "rulings": {},
+ "size_flagged": [],
+ "stalled_rounds": 0,
+ "state": "reads",
+ "trend": [],
+ "version": 2
+}
