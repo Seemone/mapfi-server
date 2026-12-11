@@ -1,4 +1,4 @@
-generated_against: 8cd36f9ca8dbf24d30fabadd0c0b0db76afc4a25
+generated_against: ea1ff9d168010dc71cefecf57fac8ca3246262e8
 deltas:
 - id: server-mdns-responder
   title: In-process pure-Rust mDNS responder
