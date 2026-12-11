@@ -44,16 +44,21 @@
    },
    "cost": {
     "author": 0,
-    "reads": 0,
+    "reads": 6,
     "tokens": {
      "author": null,
-     "reads": null,
+     "reads": 1196865,
      "root": null,
      "source": "none"
     },
     "wall_s": 0
    },
-   "dispatch": {},
+   "dispatch": {
+    "reads": {
+     "note": null,
+     "verified": true
+    }
+   },
    "doc_bytes": 11983,
    "doc_lines": 198,
    "doc_sha": "c3c45d1aeb21bd4b75a52071c5942ab63d4be58130a5947d6d6047dd195153dc",
@@ -61,20 +66,172 @@
    "growth": {},
    "members": 3,
    "n": 1,
-   "phase": "reads",
+   "phase": "author",
    "problems": {},
-   "reads": {},
+   "reads": {
+    "lens-contradictions#A": {
+     "at": "2026-12-11T13:09:16+01:00",
+     "digest": "0a73611acd5782a4",
+     "findings": [
+      {
+       "fix": "Make the trigger one definition across RO-2, the mDNS member and the conformance member. Preferably broaden the mDNS intent (and RO-2) from 'cannot be bound' to multicast being unusable at runtime \u2014 e.g. 'when UDP 5353 cannot be bound, or multicast traffic cannot be sent/received, the server falls back to HTTP-only' \u2014 so the conformance member's restricted-multicast host actually reaches HTTP-only mode. If that detection is not intended, instead narrow the conformance member to 'a host where UDP 5353 cannot be bound still satisfies the HTTP-only rule' so no member promises degraded mode the responder will not enter.",
+       "id": "http-only-trigger-bind-vs-restricted-multicast",
+       "members": [
+        "server-mdns-responder",
+        "server-conformance-matrix"
+       ],
+       "severity": "note",
+       "what": "The degraded/HTTP-only state is triggered by different conditions in different places. MEMBER server-mdns-responder defines it narrowly: 'When UDP 5353 cannot be bound, the server stays up in HTTP-only mode with a clear diagnostic' and its decision 'HTTP-only fallback on bind failure'. PART 1's portability rule is broader: 'runtime multicast detection, and HTTP-only fallback on restricted hosts'. MEMBER server-conformance-matrix assumes the broader condition: 'Tier-2 targets are best effort and a restricted-multicast host still satisfies the HTTP-only rule'. A host where UDP 5353 binds but multicast is filtered or unrouted (a container/CI network, or a firewall dropping group traffic) is a 'restricted host' for the roadmap and conformance, but never hits the mDNS member's bind-failure trigger: it advertises into a network that cannot hear it and no HTTP-only diagnostic or fallback appears."
+      }
+     ],
+     "t": 1796990956.505725
+    },
+    "lens-contradictions#B": {
+     "at": "2026-12-11T13:09:16+01:00",
+     "digest": "77c576b60b679e57",
+     "findings": [
+      {
+       "fix": "server-conformance-matrix should state which of the two holds: either that a one-time elevated Windows firewall allow is an accepted, bounded exception to the 'no privileged step' guarantee (and the exception should then also be written into PART 1's portability constraint and into the mDNS member's 'no privilege escalation ... default path' line), or that Windows first run is HTTP-only/loopback with the Tier-1 Windows smoke certifying the documented degraded mode. Pick one and say it in both members.",
+       "id": "windows-first-run-firewall-vs-no-privileged-step",
+       "members": [
+        "server-mdns-responder",
+        "server-conformance-matrix"
+       ],
+       "severity": "note",
+       "what": "The roadmap intent promises a server that runs 'with no OS daemon, utility install or privileged step' (PART 1 Problem: 'one self-contained Rust binary that serves the frozen v1 wire contract on every Tier-1 OS with no OS daemon, utility install or privileged step'), and the mDNS member repeats it as its own claim: 'No OS utility, native Bonjour/Avahi service or privilege escalation is involved in the default path.' The conformance member, however, delivers 'First-run Windows firewall documentation exists and requires no privilege escalation or admin-only install step' \u2014 a first-run Windows firewall step is, by its nature, the user granting an elevated inbound rule for the server's TCP port and UDP 5353; if the documented first run has the user allow the binary, the 'no privileged step' guarantee is broken, and if it does not, the Windows Tier-1 server cannot be discovered or reached from another host, which breaks the mDNS member's 'work on every Rust-supported OS that provides UDP multicast' and RO-2's zero-config discovery. The two statements cannot both hold as written on the Windows x86_64 Tier-1 target."
+      }
+     ],
+     "t": 1796990956.505728
+    },
+    "lens-order#A": {
+     "at": "2026-12-11T13:09:16+01:00",
+     "digest": "bbaad483681990b7",
+     "findings": [
+      {
+       "fix": "Add to server-conformance-matrix's Outcome a verified case: the conformance suite asserts that running the endpoints and selftest writes no measurement/client data to config, logs or disk (e.g. a no-write/log-scan assertion), so RO-3's \"no client data persisted or logged\" is proven, not only constrained.",
+       "id": "ro3-no-client-data-logged-uncovered",
+       "members": [
+        "server-conformance-matrix"
+       ],
+       "severity": "note",
+       "what": "RO-3 lists, as content of the conformance matrix, \"and no client data persisted or logged\": \"The unchanged binary passes the conformance matrix: golden payload hashes and the server-side T-01\u2026T-24 cases, Tier-1 build plus smoke (...), Tier-2 best effort, and no client data persisted or logged.\" The single member whose plan row serves RO-3 enumerates its coverage without this item: \"Golden vectors ...\", \"The server-side cases of the T-01\u2026T-24 matrix are covered, including clamped/duplicate bytes, 404/405/426/503, concurrent-download cap, warm-up then measured download and degraded discovery\", \"A CI matrix builds and smoke-tests ...\", \"First-run Windows firewall documentation exists ...\". Nothing in its Outcome, Constraints (\"Tests must run against the real binary and real sockets where the case is about wiring\") or Footprint adds a persistence/log check; the only mention of client data is Out of scope, \"client-data persistence and Internet calls\", which excludes adding persistence rather than verifying its absence. The property itself is only imposed on the implementation by server-protocol-core (\"No measurement or client data in config or logs\"), not proven by any test."
+      }
+     ],
+     "t": 1796990956.5057302
+    },
+    "lens-order#B": {
+     "at": "2026-12-11T13:09:16+01:00",
+     "digest": "023519baf2c15298",
+     "findings": [
+      {
+       "fix": "add an outcome line to server-conformance-matrix: the contract suite or the selftest all-ok report asserts that no client data is persisted or logged (a log/config scan across a full endpoint run of the unchanged binary), so RO-3's \"no client data persisted or logged\" is proven by the conformance matrix and not only asserted by server-protocol-core.",
+       "id": "ro3-privacy-verification-undelivered",
+       "members": [
+        "server-conformance-matrix",
+        "server-protocol-core"
+       ],
+       "severity": "blocks",
+       "what": "RO-3 requires the conformance proof to include \"and no client data persisted or logged\" as one of the items the matrix covers (\"The unchanged binary passes the conformance matrix: golden payload hashes and the server-side T-01\u2026T-24 cases, Tier-1 build plus smoke (...), Tier-2 best effort, and no client data persisted or logged.\"), and its only serving plan row is \"| server-conformance-matrix | RO-3 | ... |\". That member's Outcome lists only \"Golden vectors for the payload generator and the canonical hello/error JSON\", \"The server-side cases of the T-01\u2026T-24 matrix\", \"A CI matrix builds and smoke-tests ...\", and \"First-run Windows firewall documentation\" \u2014 no check that the binary persists or logs no client data. server-protocol-core asserts the behaviour (\"no client data is stored or logged\", constraint \"No measurement or client data in config or logs\") but nothing in its intent makes the proof part of any test suite, so the verification half of that RO-3 clause is delivered by no member's intent."
+      }
+     ],
+     "t": 1796990956.5057302
+    },
+    "lens-ownership#A": {
+     "at": "2026-12-11T13:09:16+01:00",
+     "digest": "c2d9d47f263ca386",
+     "findings": [
+      {
+       "fix": "Change server-conformance-matrix's intent to consume that report rather than add it: keep only the per-Tier-1-target pipeline that turns the protocol-core selftest plus the contract suites into an all-ok verdict, and drop \"the selftest all-ok report\" from its Adds or changes; alternatively, if conformance is to own the report, move \"prints the JSON conformance report\" out of server-protocol-core's Outcome and leave it a selftest runner, so exactly one member writes the report.",
+       "id": "selftest-report-claimed-twice",
+       "members": [
+        "server-protocol-core",
+        "server-conformance-matrix"
+       ],
+       "severity": "note",
+       "what": "server-protocol-core owns the whole selftest surface: its Outcome says \"`mapfi-server selftest` starts an ephemeral listener, exercises the endpoints and prints the JSON conformance report\" and its Footprint adds \"selftest command\". server-conformance-matrix then lists the same artifact in its own Footprint: \"Adds or changes: golden-vector and contract test suites, the selftest all-ok report, the CI workflow and the cross-OS verification matrix, and firewall/first-run documentation\", even though its Relies on says \"the HTTP handlers and selftest from the protocol-core member\". Read as written, both members author the selftest's JSON report and its all-ok verdict."
+      },
+      {
+       "fix": "server-conformance-matrix should add to its Outcome the matrix-side check (on every Tier-1 target the tests assert that no measurement or client data reaches config, disk or logs) and narrow its Out of scope from \"client-data persistence\" to \"server-side storage\", so the verification half of RO-3's clause has an owner distinct from the implementation half in server-protocol-core.",
+       "id": "no-client-data-check-unowned",
+       "members": [
+        "server-protocol-core",
+        "server-conformance-matrix"
+       ],
+       "severity": "note",
+       "what": "PART 1 RO-3 makes the absence of client data part of what the conformance matrix proves: \"The unchanged binary passes the conformance matrix: golden payload hashes and the server-side T-01\u2026T-24 cases, Tier-1 build plus smoke (Linux glibc/musl x86_64 + aarch64, macOS, Windows x86_64), Tier-2 best effort, and no client data persisted or logged.\" server-conformance-matrix's Outcome enumerates only golden vectors, the T-01\u2026T-24 cases, the CI matrix and \"First-run Windows firewall documentation exists\"; no case checks that nothing is written or logged, and its Footprint puts \"client-data persistence\" in Out of scope. The only member stating the rule is server-protocol-core, as an implementation outcome (\"no client data is stored or logged\") and a constraint (\"No measurement or client data in config or logs\"), not as a matrix check."
+      },
+      {
+       "fix": "Say which member owns the fixture set: server-protocol-core should state it derives its payload expectations from the payload vectors in INTERFACE.md (the roadmap's Relies on), and server-conformance-matrix should state it owns the canonical golden-vector fixtures and the cross-OS assertions over them, so the two do not maintain two vector tables that nothing compares.",
+       "id": "golden-vector-fixture-ownership",
+       "members": [
+        "server-protocol-core",
+        "server-conformance-matrix"
+       ],
+       "severity": "note",
+       "what": "server-protocol-core promises \"The deterministic xorshift64* payload matches the golden vectors, byte parsing clamps and rejects as specified\" while its Relies on states \"nothing in trunk yet \u2014 this is a greenfield delta; it relies on the frozen contract as its specification, not as a baseline requirement\", so it must bring its own copy of the vectors; server-conformance-matrix separately claims \"Golden vectors for the payload generator and the canonical hello/error JSON are implemented as tests and pass on every Tier-1 OS\" and its Footprint adds \"golden-vector and contract test suites\". Which member authors the canonical golden-vector set that both then assert against is not stated."
+      }
+     ],
+     "t": 1796990956.505634
+    },
+    "lens-ownership#B": {
+     "at": "2026-12-11T13:09:16+01:00",
+     "digest": "49cdfff6bee5c4bd",
+     "findings": [
+      {
+       "fix": "Keep `mapfi-server selftest` and its report format owned by server-protocol-core; change server-conformance-matrix's Footprint/Outcome to say it adds the conformance cases and the all-ok assertion to the selftest and report produced by server-protocol-core, not a second selftest report.",
+       "id": "selftest-report-double-ownership",
+       "members": [
+        "server-protocol-core",
+        "server-conformance-matrix"
+       ],
+       "severity": "blocks",
+       "what": "server-protocol-core's Outcome says '`mapfi-server selftest` starts an ephemeral listener, exercises the endpoints and prints the JSON conformance report' and its Footprint adds 'selftest command'; server-conformance-matrix's Footprint also adds 'the selftest all-ok report' even though its own Relies-on says it depends on 'the HTTP handlers and selftest from the protocol-core member'. The same selftest report is claimed as a deliverable by both members."
+      },
+      {
+       "fix": "Give the golden-vector fixtures/tests one owner. The cleanest is for server-protocol-core's intent to state it owns the payload golden-vector tests (it is built first and must prove RO-1), and for server-conformance-matrix's intent to say it reuses those fixtures and adds only the canonical hello/error JSON goldens and the cross-OS execution.",
+       "id": "golden-vector-tests-double-ownership",
+       "members": [
+        "server-protocol-core",
+        "server-conformance-matrix"
+       ],
+       "severity": "note",
+       "what": "server-protocol-core's Outcome requires 'The deterministic xorshift64* payload matches the golden vectors' and RO-1 requires it be 'proven by `cargo test`', so core must test the payload against those vectors; server-conformance-matrix's Outcome says 'Golden vectors for the payload generator and the canonical hello/error JSON are implemented as tests and pass on every Tier-1 OS.' Because matrix is designed after core, the same golden-vector tests/fixtures would be written twice unless one owner is named."
+      },
+      {
+       "fix": "server-conformance-matrix should add to its Outcome and Footprint a conformance check that no client data is persisted or logged (for example inspection of logs, config and generated artefacts after the T-01\u2026T-24 run), and its Out of scope should say it does not implement client-data persistence rather than putting the whole topic out of scope.",
+       "id": "no-client-data-check-unowned",
+       "members": [
+        "server-conformance-matrix"
+       ],
+       "severity": "blocks",
+       "what": "The roadmap's RO-3 requires 'The unchanged binary passes the conformance matrix: ... and no client data persisted or logged', but server-conformance-matrix's Outcome lists golden vectors, the T-01\u2026T-24 cases, the CI matrix, Tier-2 and firewall documentation and never a persistence/logging check, its Footprint omits one, and its Out of scope line says 'client-data persistence'. server-protocol-core only states the behaviour ('no client data is stored or logged'), so no member's intent assigns the RO-3 no-data verification to anyone."
+      },
+      {
+       "fix": "server-mdns-responder's Footprint should add the discovery/degraded-status section of `mapfi-server selftest` to its Adds or changes, so the later mDNS team knows it must modify the selftest owned by server-protocol-core.",
+       "id": "mDNS-degraded-state-selftest-ownership",
+       "members": [
+        "server-mdns-responder",
+        "server-protocol-core"
+       ],
+       "severity": "note",
+       "what": "server-mdns-responder's Outcome requires 'this degraded state is visible in selftest', but `selftest` is server-protocol-core's artifact ('`mapfi-server selftest` \u2026 prints the JSON conformance report'; Footprint 'selftest command') and core's Out of scope excludes 'mDNS discovery'; server-mdns-responder's own Adds or changes lists 'the HTTP-only fallback' but not a change to selftest. The degraded-discovery section of selftest is therefore required by mDNS's intent but not claimed in its Footprint."
+      }
+     ],
+     "t": 1796990956.505719
+    }
+   },
    "reissues": {},
    "rulings_sha": "",
    "started": "2026-12-11T12:59:22+01:00",
    "stop": null,
+   "t_reads_end": 1796990956.50603,
    "t_start": 1796990362.2730591
   }
  ],
  "rulings": {},
  "size_flagged": [],
  "stalled_rounds": 0,
- "state": "reads",
+ "state": "author",
  "trend": [],
  "version": 2
 }
