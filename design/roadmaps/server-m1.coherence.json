@@ -42,12 +42,13 @@
    },
    {
     "cls": 1,
+    "commit": "759cd2a",
     "delta_dir": ".worktrees/server-protocol-core/design/deltas/server-protocol-core",
     "detail": "design-lint: 5 finding(s) in .worktrees/server-protocol-core/design\n  [footprint] server-protocol-core: changes entry malformed (need id+op): 'RQ-SRV-001'\n  [footprint] server-protocol-core: changes entry malformed (need id+op): 'RQ-SRV-002'\n  [footprint] server-protocol-core: changes entry malformed (need id+op): 'RQ-SRV-003'\n  [footprint] server-protocol-core: chang",
     "id": 3,
     "kind": "commit",
     "member": "server-protocol-core",
-    "status": "refused",
+    "status": "done",
     "subject": "design(server-protocol-core): intent revised by the roadmap coherence review of server-m1"
    },
    {
@@ -56,9 +57,10 @@
     "kind": "write",
     "member": "server-conformance-matrix",
     "path": ".worktrees/server-conformance-matrix/design/deltas/server-conformance-matrix/intent.md",
+    "sha_after": "538488584ecb19478e460fa27388b0e9b8244541869beac5f63df09415697162",
     "sha_before": "5bf31760f529fce8a9825299bebafa708560ffd08f43d5cd614b2865ec9210d0",
     "sha_new": "538488584ecb19478e460fa27388b0e9b8244541869beac5f63df09415697162",
-    "status": "pending"
+    "status": "done"
    },
    {
     "argv": [
