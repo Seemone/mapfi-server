@@ -1,5 +1,14 @@
-generated_against: ecf48a81d95d9a8b326eae3479f595193fce9378
+generated_against: 8cd36f9ca8dbf24d30fabadd0c0b0db76afc4a25
 deltas:
+- id: server-mdns-responder
+  title: In-process pure-Rust mDNS responder
+  priority: high
+  maturity: golden
+  baseline: afb949bac21ac1b2c7b2c5a4ca58eed20cbafd2f
+  flag: clean
+  intersecting:
+    assumes: []
+    changes: []
 - id: server-protocol-core
   title: v1 HTTP protocol core, config and selftest
   priority: high

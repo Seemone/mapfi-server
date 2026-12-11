@@ -1,0 +1,3 @@
+# probe ENV-004 · 2026-12-11T18:47:24Z · exit 0 · runs evidence
+# probe ENV-004 · 2026-12-11T18:46:32Z · exit 0 · runs auto · sha 9182d82d8f26
+greenfield confirmed: no server source, executable or Cargo manifest in the trunk
