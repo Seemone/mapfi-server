@@ -1,12 +1,19 @@
 id: server-mdns-responder
 title: In-process pure-Rust mDNS responder
-priority: medium
+priority: high
+lane: full
 maturity: intent
 baseline: 64f5aa04a18c703f04e60cf344db2cf5531a11b0
 footprint:
-  assumes: []
-  changes: []
-dev_rules: []
+  assumes: [RQ-SRV-001]
+  changes:
+    - id: RQ-SRV-010
+      op: add
+    - id: RQ-SRV-011
+      op: add
+    - id: RQ-SRV-012
+      op: add
+dev_rules: [rust-developer]
 project_standards: []
 pins:
   harness: opencode
