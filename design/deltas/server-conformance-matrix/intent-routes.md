@@ -16,6 +16,7 @@ One table per intent item. `must` is the one-line condition the design has to me
 | O2.2 | status and header cases: 404, 405, 426, 503 and version handling (T-02, T-11…T-13) | INTERFACE §5 | status codes, `Allow` and error envelope match §5; the cap is [[F-SCM-download-cap]] | RQ-SRV-020 | T-status |
 | O2.3 | discovery and lifecycle: goodbye, degraded mode, TXT/SRV/A/AAAA (T-14, T-15, server half of T-16) | INTERFACE §2.7, §10 P-9 | degraded selftest state and record order are asserted without changing the responder | RQ-SRV-020 | T-discovery-cases |
 | O2.4 | limits and warm-up: hello limits fields, warm-up then measured download, four concurrent streams (T-19, T-20, server half of T-24) | INTERFACE §6.2, §15.3 | fields and sequential/concurrent request outcomes are asserted as server behaviour | RQ-SRV-020 | T-warmup-streams |
+| O2.5 | hello with header and repeated ping on one connection (T-01, T-03) | INTERFACE §4.1, §4.2, §15.3 | the header is echoed, `server_id` equals the TXT `id`, and three pings each return `ok: true` with non-decreasing `server_time_ms` | RQ-SRV-020 | T-hello-ping |
 
 ## O3
 | route id | route | source | must | carried_by | gated_by |

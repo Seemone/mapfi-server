@@ -11,7 +11,7 @@
 - Rounds:
   - `ROUND-00`: `design/deltas/server-conformance-matrix/phases/round-00-toolchain.md`
 - Footprint (from the manifest):
-  - assumes: `RQ-SRV-002`, `RQ-SRV-003`, `RQ-SRV-004`, `RQ-SRV-010`, `RQ-SRV-012`
+  - assumes: `RQ-SRV-001`, `RQ-SRV-002`, `RQ-SRV-003`, `RQ-SRV-004`, `RQ-SRV-005`, `RQ-SRV-010`, `RQ-SRV-012`
   - changes: `RQ-SRV-020` (add), `RQ-SRV-021` (add), `RQ-SRV-022` (add)
 - Development Rules: `rust-developer`
 - Project Standards: none
@@ -20,18 +20,20 @@
 
 | File | Responsibility | Key Functions | Entry Points |
 |---|---|---|---|
-| `tests/golden_vectors.rs` <!-- planned-artifact --> | canonical fixture module and golden tests | `golden_payload_cases`, `golden_hello_error` | `cargo test` |
+| `tests/common/golden.rs` <!-- planned-artifact --> | shared golden fixture module: §15.1 payload values (reused from the protocol-core member) and §15.2 hello/error JSON | `golden_payload_values`, `golden_hello_error` | included by `tests/golden_vectors.rs`, `tests/contract_matrix.rs` |
+| `tests/golden_vectors.rs` <!-- planned-artifact --> | golden assertions over the shared fixture module | `golden_payload_cases`, `golden_hello_error` | `cargo test` |
 | `tests/contract_matrix.rs` <!-- planned-artifact --> | server-side contract cases against the real binary | `contract_matrix`, `selftest_verdict` | `cargo test` (binary from Cargo test harness) |
 | `tests/no_client_data.rs` <!-- planned-artifact --> | post-run config/log/disk diff | `no_client_data_after_full_run` | `cargo test` |
 | `.github/workflows/ci.yml` <!-- planned-artifact --> | Tier-1, Tier-2, restricted-host and Windows jobs | — | push/PR |
 | `docs/windows-first-run.md` <!-- planned-artifact --> | user-facing first-run guide | — | documentation |
-| `mapfi-server` selftest report writer (owned by server-protocol-core; see `## Assumes`) | add the verdict field to the existing JSON report | — | `mapfi-server selftest` |
+| `src/cli.rs` <!-- external-ref --> (planned-modified; owned by `server-protocol-core`) | adds the `all_ok` verdict to the existing report built by `build_selftest_report` (RQ-SRV-005) | `build_selftest_report` | `mapfi-server selftest` |
 
 ## Implementation Rounds
 
 | Round ID | File | Summary | Goal | Requirement IDs | Depends on |
 |---|---|---|---|---|---|
-| `ROUND-01` | — | — | Single verification slice; no round document is needed | `RQ-SRV-020`, `RQ-SRV-021`, `RQ-SRV-022` | none |
+| `ROUND-00` | `phases/round-00-toolchain.md` | `summaries/round-00-toolchain-summary.md` | Toolchain skeleton verification | `RQ-SRV-021` | none |
+| `ROUND-01` | — | — | Single verification slice; no round document is needed | `RQ-SRV-020`, `RQ-SRV-021`, `RQ-SRV-022` | `ROUND-00` |
 
 ## Testing Plan
 
@@ -42,20 +44,22 @@ This table is the only place the delta's tests are stated. `design/deltas/server
 | ID | Requirement IDs | Case | Assertion |
 |---|---|---|---|
 | T-golden-payload | RQ-SRV-020 | every `INTERFACE.md` §15.1 payload vector on each target in [[F-SCM-tier1-targets]] | downloaded body bytes and full-body hash equal the frozen vector; the assertion does not reimplement the generator |
-| T-golden-json | RQ-SRV-020 | §15.2 canonical hello and error JSON and the §15.3 unknown-path case | parsed JSON, exact bytes where stated, sorted capabilities and error envelope match the goldens; version is [[F-SCM-contract-version]]; no new endpoint is accepted |
+| T-golden-json | RQ-SRV-020 | §15.2 canonical hello and error JSON and the §15.3 unknown-path case, driven against a temp `MAPFI_CONFIG` with `MAPFI_SERVER_ID`, `MAPFI_NAME` and `MAPFI_NIC_MBPS` set to the golden values | parsed JSON, exact bytes where stated, sorted capabilities and error envelope match the goldens; `protocol`, `server_id`, `name`, `capabilities`, `limits` and `nic_mbps` are compared exactly and `server_time_ms` is the only masked field; version is [[F-SCM-contract-version]]; the [[F-SRV-header]] response header is echoed on the hello and on the error response; no new endpoint is accepted |
+| T-helper-units | RQ-SRV-020 | fixture-expansion and byte/JSON comparison helpers, no socket and no clock | expansion reproduces each §15.1 vector and the comparison helper rejects a mismatched hash or JSON |
 | T-bytes | RQ-SRV-020 | §15.3 clamp, reject and duplicate-byte cases (T-04…T-10) | status, `Content-Length` and body/hash follow §4.3 and §15.1; duplicate and malformed values return `bad_request` |
-| T-status | RQ-SRV-020 | §15.3 version, 404, 405 and 503 cases (T-02, T-11…T-13) | status codes, `Allow` header and error envelope follow §5; concurrent downloads obey [[F-SCM-download-cap]] |
+| T-status | RQ-SRV-020 | §15.3 version, 404, 405 and 503 cases (T-02, T-11…T-13); T-02 is the binary's settled behaviour, a `hello` without `X-Mapfi-Protocol` answered `426 unsupported_version` | 426 carries the error envelope; other status codes, `Allow` header and error envelope follow §5; concurrent downloads obey [[F-SCM-download-cap]] |
+| T-hello-ping | RQ-SRV-020 | §15.3 T-01 `hello` with `X-Mapfi-Protocol` and T-03 three `ping` calls on one connection | 200 schema-valid with the header echoed and `server_id` equal to TXT `id`; each ping is 200 with `ok: true` and `server_time_ms` non-decreasing across the three |
 | T-discovery-cases | RQ-SRV-020 | §15.3 T-14, T-15 and the server half of T-16 | goodbye is observed; on [[F-SCM-restricted-host]] the binary stays up, selftest reports degraded, and TXT/SRV/A/AAAA match §2 |
 | T-warmup-streams | RQ-SRV-020 | §15.3 T-19, T-20 and the server half of T-24 | hello limits carry the warm-up and NIC fields; a warm-up request then a measured request on one connection succeed; four concurrent downloads are accepted |
 | T-wiring-binary | RQ-SRV-020 | every wiring case in [[F-SCM-server-case-scope]] | driven through the real `mapfi-server` binary and sockets, never by calling handlers in-process; `selftest` is invoked as a CLI |
-| T-upstream-wiring | RQ-SRV-020 | conformance consumes the protocol-core selftest and the mDNS degraded state | no stub replaces either upstream surface; the added `all_ok` verdict ([[F-SCM-all-ok]]) goes into the existing report, not a second report |
+| T-upstream-wiring | RQ-SRV-020 | conformance consumes the protocol-core selftest and the mDNS degraded state; plus a report fixture with `ok: true` and no `discovery` entry | no stub replaces either upstream surface; the added `all_ok` verdict ([[F-SCM-all-ok]]) is recomputed from `checks[].ok` and a present, ok `discovery` entry and must equal the report's value, so the fixture yields `all_ok: false` and aliasing `all_ok` to `ok` fails |
 | T-no-data-config | RQ-SRV-022 | config directory before and after a full endpoints-plus-selftest run | only the stable server id is present; no measurement or client data under [[F-SCM-no-client-data]] |
 | T-no-data-logs | RQ-SRV-022 | stdout, stderr and log sink during the same full run | no measurement or client data appears, per [[F-SCM-no-client-data]] |
 | T-no-data-disk | RQ-SRV-022 | working directory and config directory snapshot diff | no new artefacts beyond the stable server id, per [[F-SCM-no-client-data]] |
-| T-ci-tier1 | RQ-SRV-021 | build, unit tests, smoke and selftest on each target in [[F-SCM-tier1-targets]] | one unmodified source tree; golden fixtures and one real-socket case pass on every target and [[F-SCM-all-ok]] holds |
-| T-ci-tier2 | RQ-SRV-021 | jobs for the targets in [[F-SCM-tier2-policy]] | build and unit tests are attempted; failure does not block the matrix; restricted hosts still follow [[F-SCM-restricted-host]] |
-| T-ci-restricted-host | RQ-SRV-021 | host where UDP 5353 cannot bind | binary stays up, HTTP works and selftest reports degraded, per [[F-SCM-restricted-host]] |
+| T-ci-tier1 | RQ-SRV-021 | build, unit tests, smoke and selftest on each target in [[F-SCM-tier1-targets]]; the real-socket case is the discovery-record assertion of T-discovery-cases | one unmodified source tree; golden fixtures and the TXT/SRV/A/AAAA record assertion pass on every target and [[F-SCM-all-ok]] holds |
+| T-ci-tier2 | RQ-SRV-021 | jobs for the targets in [[F-SCM-tier2-policy]] | build and unit tests are attempted; failure does not block the matrix |
+| T-ci-restricted-host | RQ-SRV-021 | host where UDP 5353 cannot bind, forced by a Linux job that binds UDP 5353 itself before the binary starts | binary stays up, HTTP works and the selftest `discovery` entry reports degraded, per [[F-SCM-restricted-host]] |
 | T-ci-win-smoke | RQ-SRV-021 | Windows x86_64 target in [[F-SCM-tier1-targets]] | smoke uses loopback HTTP and the CLI selftest with no firewall rule, per [[F-SCM-windows-first-run]] |
-| T-win-doc | RQ-SRV-022 | `docs/windows-first-run.md` <!-- planned-artifact --> | names UDP 5353 and the advertised TCP port and a user-level allow path with no elevation, per [[F-SCM-windows-first-run]] |
+| T-win-doc | RQ-SRV-022 | `docs/windows-first-run.md` <!-- planned-artifact --> | names UDP 5353 and the advertised TCP port and a user-level allow path with no elevation, per [[F-SCM-windows-first-run]]; states that declining the allow leaves the server unreachable (manual entry does not work) and reserves manual-entry/HTTP-only for the UDP-5353-unavailable mode |
 | T-rust-gates | RQ-SRV-021 | `rust-developer` `Gate Commands`: dep-sync, lint, format-check, type-check, test-baseline, test | every gate reads green under the rule's committed lockfile and warning policy |
 | T-coverage | RQ-SRV-021 | coverage report from the same fixture as T-rust-gates | coverage clears the rule's overall and per-file floors; new production lines have accompanying test lines |

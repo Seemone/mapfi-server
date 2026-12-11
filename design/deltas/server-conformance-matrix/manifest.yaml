@@ -6,9 +6,11 @@ maturity: draft
 baseline: 64f5aa04a18c703f04e60cf344db2cf5531a11b0
 footprint:
   assumes:
+  - RQ-SRV-001
   - RQ-SRV-002
   - RQ-SRV-003
   - RQ-SRV-004
+  - RQ-SRV-005
   - RQ-SRV-010
   - RQ-SRV-012
   changes:

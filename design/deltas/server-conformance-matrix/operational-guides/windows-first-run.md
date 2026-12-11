@@ -14,4 +14,4 @@
 
 ## Monitoring, Failure Modes, Rollback
 
-- If the user declines the allow, follow the documented manual-entry guidance for HTTP-only operation (`RQ-SRV-022`); do not add a privileged install step.
+- If the user declines the allow, the server stays unreachable from the phone: the firewall blocks the advertised TCP port as well as UDP 5353, so manual `host:port` entry does not work either; the allow must be granted, or the network profile changed. Manual-entry/HTTP-only is the separate UDP-5353-unavailable mode ([[F-SCM-restricted-host]]), not this one (`RQ-SRV-022`).

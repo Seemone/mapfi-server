@@ -2,7 +2,7 @@
 
 ### What Changed
 
-- Adopted the `rust-developer` Baseline for the conformance fixture: committed lockfile, edition and MSRV, rule gitignore patterns and coverage backend exports in the CI workflow.
+- Verified the protocol-core skeleton for the conformance fixture (committed lockfile, edition and MSRV, rule gitignore patterns) without changing `Cargo.toml` or `.gitignore`; added the coverage backend exports to the CI workflow.
 - Every gate listed in `phases/round-00-toolchain.md` reads green before conformance cases are added.
 
 ### Requirement Checklist Updates

@@ -11,7 +11,7 @@
 
 ## Verification and Smoke Tests
 
-- Run `cargo test` with the case filters in `implementation.md`; the CLI selftest is invoked by `T-upstream-wiring`.
+- Run the full `cargo test` suite (the Testing Plan in `implementation.md` defines the rows); the CLI selftest is invoked by `T-upstream-wiring`.
 
 ## Monitoring, Failure Modes, Rollback
 
