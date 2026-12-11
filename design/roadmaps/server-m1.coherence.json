@@ -43,10 +43,11 @@
    {
     "cls": 1,
     "delta_dir": ".worktrees/server-protocol-core/design/deltas/server-protocol-core",
+    "detail": "design-lint: 5 finding(s) in .worktrees/server-protocol-core/design\n  [footprint] server-protocol-core: changes entry malformed (need id+op): 'RQ-SRV-001'\n  [footprint] server-protocol-core: changes entry malformed (need id+op): 'RQ-SRV-002'\n  [footprint] server-protocol-core: changes entry malformed (need id+op): 'RQ-SRV-003'\n  [footprint] server-protocol-core: chang",
     "id": 3,
     "kind": "commit",
     "member": "server-protocol-core",
-    "status": "pending",
+    "status": "refused",
     "subject": "design(server-protocol-core): intent revised by the roadmap coherence review of server-m1"
    },
    {
