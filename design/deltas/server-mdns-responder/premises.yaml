@@ -1,0 +1,23 @@
+- id: ENV-004
+  claim: The trunk has no Rust source tree, Cargo manifest, or prior server implementation to re-derive behaviour from.
+  kind: repo
+  status: probe
+  runs: auto
+  probe: probes/ENV-001.sh
+  cited_by: [RQ-SRV-010]
+- id: ENV-005
+  claim: The host has rustc/cargo 1.85 or newer with clippy, rustfmt, cargo-llvm-cov and usable LLVM coverage binaries.
+  kind: tool
+  status: probe
+  runs: auto
+  probe: probes/ENV-002.sh
+  cited_by: [RQ-SRV-012]
+- id: ENV-006
+  claim: The same binary builds and its unit tests pass on the other Tier-1 targets named in INTERFACE.md section 10.
+  kind: platform
+  status: assumed
+  why_unprobeable: needs other host OS targets and toolchains that are not present on this host
+  if_wrong: the portability section is rewritten around the failing target before apply
+  cited_by: [RQ-SRV-011]
+  approved_by: auto
+  approval: {reason: "assumed automatically by the gate; the product manager or engineer may reject it before apply", date: 2026-12-11}

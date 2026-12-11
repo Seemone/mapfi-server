@@ -1,0 +1,74 @@
+version: 1
+items:
+  O1:
+    status: closed
+    kind: outcome
+    text: The server publishes PTR, SRV, TXT, A and AAAA records for its own instance with the exact TXT
+      order, TTLs, cache-flush bits and per-interface address rules of INTERFACE.md §2.
+    flagged: []
+    routes: []
+  O2:
+    status: unanswered
+    kind: outcome
+    text: Name probing, conflict suffixes, two startup announcements, 60 s refresh, immediate refresh
+      on interface/IP change and a goodbye packet on clean shutdown all work in-process.
+    flagged:
+    - all
+    routes: []
+  O3:
+    status: closed
+    kind: outcome
+    text: When UDP 5353 cannot be bound, the server stays up in HTTP-only mode with a clear diagnostic,
+      and this degraded state is visible in selftest.
+    flagged: []
+    routes: []
+  O4:
+    status: closed
+    kind: outcome
+    text: No OS utility, native Bonjour/Avahi service or privilege escalation is involved in the default
+      path.
+    flagged: []
+    routes: []
+  D1:
+    status: closed
+    kind: decision
+    text: 'Pure-Rust in-process responder is the default — native Bonjour/Avahi adapters rejected: INTERFACE.md
+      §10 forbids OS daemons and privileged installs · accepted'
+    flagged: []
+    routes: []
+  D2:
+    status: closed
+    kind: decision
+    text: 'HTTP-only fallback on bind failure — crashing or refusing to start rejected: manual discovery
+      must keep working · accepted'
+    flagged: []
+    routes: []
+  D3:
+    status: closed
+    kind: decision
+    text: 'Full lane — light lane rejected: discovery lifecycle and record rules are several independent
+      behaviours · accepted'
+    flagged: []
+    routes: []
+  C1:
+    status: closed
+    kind: constraint
+    text: No cross-interface spoofing; link-local, loopback and APIPA addresses omitted unless they are
+      the only usable ones; SRV advertises the actual bound port; QU queries answered unicast.
+    flagged: []
+    routes: []
+  C2:
+    status: closed
+    kind: constraint
+    text: Multicast availability is detected at runtime, not by compile-time OS checks.
+    flagged: []
+    routes: []
+  C3:
+    status: unanswered
+    kind: constraint
+    text: Rust developer gates must be green, including tests for TXT construction without a socket and
+      for degraded startup.
+    flagged:
+    - including
+    routes: []
+pm_questions: []
