@@ -23,12 +23,30 @@
 | `src/discovery/records.rs` <!-- planned-artifact --> | pure TXT/record construction and address eligibility | `build_txt`, `build_records`, `eligible_addresses` | `discovery` |
 | `src/discovery/net.rs` <!-- planned-artifact --> | portable interface enumeration, multicast bind, unicast reply | `eligible_interfaces`, `bind_multicast` | `discovery` |
 | `src/cli.rs` <!-- external-ref --> (planned-modified; owned by `server-protocol-core`) | serve integration (HTTP bind, responder start/shutdown) and selftest report | `run_responder`, `MdnsResponder::shutdown`, `build_selftest_report`, `degraded_status` | `serve`, `selftest` |
+| `src/main.rs` <!-- external-ref --> (planned-modified) | hand-written module tree; adds one `mod discovery;` line | `main` | `cargo run` |
+| `Cargo.toml` <!-- external-ref --> (planned-modified) | adds `if-addrs` and a direct `socket2` dependency (`gethostname` and `ctrlc` are already dependencies) | — | `cargo` |
+| `Cargo.lock` <!-- external-ref --> (planned-modified) | locked resolution regenerated once for those additions, before the `--locked` gates | — | `cargo --locked` |
 | `tests/selftest_discovery.rs` <!-- planned-artifact --> | black-box selftest checks invoking the real binary | — | `cargo test --test selftest_discovery` |
 
-No existing test <!-- verify: find tests -type f 2>/dev/null | wc -l == 0 --> asserts behaviour this delta removes; the repository is greenfield <!-- env: ENV-004 -->. Reversal risk is limited to the selftest
-report schema of `server-protocol-core`: its report test must keep passing with
-the extra check entry, which is why `T-selftest-degraded` asserts the entry
-without changing the top-level verdict rule.
+The trunk's own test file <!-- verify: find tests -type f 2>/dev/null | wc -l == 2 --> is `tests/conformance.rs`, which exercises `server-protocol-core`
+and asserts nothing this delta removes; this delta adds `tests/selftest_discovery.rs`.
+The added `discovery` and `txt` entries
+make the selftest report grow from ten to twelve `name`/`ok`/`detail` objects, so
+the three exact-set assertions in
+`src/cli.rs`'s `#[cfg(test)] mod tests` — the length checks that expect 10 and
+the exact name list of `test_T_selftest_json_unit_check_names_are_stable` — are
+updated in
+the same change, in scope for this delta: the entries are appended after
+`download.hash-1k`, keeping the original ten names and their order, and
+`T-selftest-txt` fails if an old entry is renamed or reordered.
+The new test binary holds `T-selftest-active`, `T-selftest-txt` and
+`T-responder-lifecycle`; the first two bind [[F-SMR-mdns-port]] with reuse and
+hold no exclusive port, and the third's observer joins the group from a reuse
+bind too. The third is there because only an integration test can read
+`CARGO_BIN_EXE_mapfi-server`, spawn `serve` and signal it with SIGINT to observe
+the announcement and the goodbye. `T-selftest-degraded` is an in-process unit
+test of the report, so cargo's parallel threads cannot interfere and no
+`--test-threads=1` or mutex is needed.
 
 ## Implementation Rounds
 
@@ -43,28 +61,32 @@ only place the delta's tests are stated; other documents reference rows by id.
 
 - Test entry point: `cargo test --workspace --locked`; the CLI requirement is
   exercised by invoking the real `mapfi-server` binary, not its inner function.
+- Where the gate host cannot join a multicast group or has no IPv6 interface
+  (ENV-007) <!-- env: ENV-007 -->, `T-selftest-active` and `T-query-multicast` are
+  recorded as skipped with that reason; every other row runs on injected
+  observations.
 
 | Row | Requirement | Case | Assertion |
 |---|---|---|---|
 | T-txt-order | RQ-SRV-010 | build TXT from a fixed config with no socket | strings exactly in [[F-SMR-txt-order]] order — [[F-SMR-txt-v]], then the [[F-SMR-id-hex]]-char `id`, then [[F-SMR-txt-proto]], then optional `name`; size under [[F-SMR-txt-max]]; [[F-SMR-txt-contract]] holds. |
-| T-identity-source | RQ-SRV-010 | config with a persisted `server_id`, host label `studynuc`, first with no config `name` then with `name = "Study NUC"` | TXT `id` equals that `server_id`; the instance name derives from the same persisted host identity as `MapFi-studynuc` first and `Study NUC` second; the SRV target and the A/AAAA owner are `studynuc.[[F-SMR-domain]]` in both — [[F-SMR-identity-source]], [[F-SMR-host-label]]. |
+| T-identity-source | RQ-SRV-010 | config with a persisted `server_id`, host label `studynuc`, built once with no config `name`, once with `name = "Study NUC"`, then rebuilt from the same persisted config | TXT `id` equals that `server_id`; the instance name derives from the same persisted host identity as `MapFi-studynuc` first and `Study NUC` second; the SRV target and the A/AAAA owner are `studynuc.[[F-SMR-domain]]` in both; the rebuild yields the same instance name and the same TXT `id` — [[F-SMR-identity-source]], [[F-SMR-host-label]]. |
 | T-record-shapes | RQ-SRV-010 | build all owned records for host label `studynuc` | PTR/SRV/TXT/A/AAAA at [[F-SMR-ttl]], PTR cache-flush false and the rest true, SRV priority [[F-SMR-srv-priority]] and weight [[F-SMR-srv-weight]], the SRV target and the A/AAAA owner are `studynuc.[[F-SMR-domain]]`, AAAA with no scope index, no foreign name — [[F-SMR-owned-records]], [[F-SMR-host-label]]. |
 | T-srv-port | RQ-SRV-010 | listener bound to an OS-assigned port | SRV carries that actual port, not [[F-SMR-tcp-group-port]]. |
 | T-qu-unicast | RQ-SRV-010 | one QU-set query per family: IPv4 to [[F-SMR-v4-group]] and IPv6 to [[F-SMR-v6-group]] with the interface scope | each reply goes to the query source address and port only; no multicast reply — [[F-SMR-qu-unicast]]. |
-| T-query-multicast | RQ-SRV-010 | one QU-unset query for the service type and one for the instance, per family, plus a query for a foreign name | the owned matching records are replied multicast to [[F-SMR-v4-group]] or [[F-SMR-v6-group]] on the arrival interface for the owned names; the foreign-name query gets no answer — [[F-SMR-qu-unicast]]. |
-| T-address-filter | RQ-SRV-010 | interface set with link-local, loopback and [[F-SMR-apipa]] addresses plus one global address | only the global address is eligible; when it is the sole usable address the omitted classes are included — [[F-SMR-address-filter]]. |
+| T-query-multicast | RQ-SRV-010 | one QU-unset query for the service type and one for the instance, per family, one A and one AAAA query for the host-label owner, one query for an owned name in mixed case, plus a query for a foreign name | the owned matching records are replied multicast to [[F-SMR-v4-group]] or [[F-SMR-v6-group]] on the arrival interface for every owned name, including the A and AAAA answers and the mixed-case owner; the foreign-name query gets no answer — [[F-SMR-qu-unicast]]. |
+| T-address-filter | RQ-SRV-010 | interface set with link-local, loopback and [[F-SMR-apipa]] addresses plus one global address, and a second interface whose only address is link-local | on the first interface the link-local, loopback and APIPA addresses are omitted and only the global address is usable; the second interface offers no preferred-class address so its link-local address is included on that interface alone, and no address is announced on an interface it is not reachable from — [[F-SMR-address-filter]]. |
 | T-no-spoofing | RQ-SRV-010 | two interfaces with distinct addresses | each interface carries only its own address records; no cross-interface spoofing. |
 | T-instance-sanitize | RQ-SRV-010 | control characters, a multibyte UTF-8 tail that crosses the [[F-SMR-instance-max]] cap, an all-control-character base, an over-long TXT `name`, and a 62–63-byte base plus `-2` | control characters stripped, truncation on a character boundary at [[F-SMR-instance-max]] bytes, an empty base becomes `MapFi-server`, the over-long `name` is omitted, and the base is re-truncated so base plus `-2` fits — [[F-SMR-instance-sanitize]]. |
-| T-probe-conflict | RQ-SRV-011 | injected conflicting answers for the base name and each suffix, using an injected clock | [[F-SMR-probe-count]] probes [[F-SMR-probe-gap]] apart per name, `-2`/`-3` suffixes, up to [[F-SMR-conflict-attempts]] attempts, then a clear error and terminal HTTP-only mode with no further name probe — [[F-SMR-conflict-fallback]]. |
+| T-probe-conflict | RQ-SRV-011 | injected conflicting answers for every candidate name, using an injected clock | [[F-SMR-probe-count]] attempts [[F-SMR-probe-gap]] apart for each of up to [[F-SMR-conflict-attempts]] candidate names — the base, then `-2` … `-10`, 20 probe attempts in all — the suffixes in exactly that order, then a clear error on stderr and terminal HTTP-only mode with no further name probe — [[F-SMR-conflict-fallback]]. |
 | T-announce-refresh | RQ-SRV-011 | injected clock advanced to each deadline | [[F-SMR-announce-count]] announcements [[F-SMR-announce-gap]] apart, then refresh every [[F-SMR-refresh]] — [[F-SMR-lifecycle]]. |
-| T-interface-change | RQ-SRV-011 | injected interface/IP change while serving | an immediate announcement occurs without advancing the periodic deadline. |
+| T-interface-change | RQ-SRV-011 | an injected interface/IP change while serving, and a changed eligible-address set returned by the re-enumerated interfaces at a refresh tick | an immediate announcement occurs on both paths without advancing the periodic deadline. |
 | T-goodbye | RQ-SRV-011 | clean shutdown after announcing on two interfaces | all owned records at [[F-SMR-goodbye-ttl]] are sent on each announced interface. |
-| T-bind-failure | RQ-SRV-012 | injected bind failure on [[F-SMR-mdns-port]] | process and HTTP listener stay up with a clear diagnostic; no crash — [[F-SMR-bind-fallback]]. |
-| T-runtime-detect | RQ-SRV-012 | injected capability observation: bind succeeds but the group join or send fails; and a healthy observation | the failure yields degraded mode (HTTP-only) and the healthy one active, following the runtime observation with no compile-time OS branch — [[F-SMR-runtime-detect]]. |
+| T-bind-failure | RQ-SRV-012 | injected bind failure on [[F-SMR-mdns-port]] | process and HTTP listener stay up with a clear diagnostic — an `error:`-prefixed stderr line naming the bind failure; no crash — [[F-SMR-bind-fallback]]. |
+| T-runtime-detect | RQ-SRV-012 | injected capability observation: bind succeeds but the group join or send fails; a healthy observation; and a bind that sets only `SO_REUSEADDR` against a live `SO_REUSEPORT` holder | the failures yield degraded mode (HTTP-only) and the healthy one active, following the runtime observation with no compile-time OS branch — [[F-SMR-runtime-detect]]. |
 | T-degraded-retry | RQ-SRV-012 | injected clock: the startup observation fails before any probe, then succeeds at a refresh tick | the responder leaves Degraded for Probing at that tick, probes the name and only then announces, with no wall-clock sleep — [[F-SMR-bind-fallback]]. |
-| T-selftest-degraded | RQ-SRV-012 | Unix gate host only: hold UDP [[F-SMR-mdns-port]] on a socket that never sets address reuse, then run the real `mapfi-server selftest` (Windows cannot induce this: its `SO_REUSEADDR` lets the probe's second bind succeed) | the probe's reuse-enabled bind fails against that holder, so the report has a `discovery` entry with `ok: true` and `detail` beginning `degraded:`; top-level `ok` and exit status follow the `server-protocol-core` rule — [[F-SMR-selftest-discovery]]. |
-| T-selftest-active | RQ-SRV-012 | run the real `mapfi-server selftest` with [[F-SMR-mdns-port]] free | the `discovery` entry has `ok: true` and empty `detail`, and the top-level verdict follows the `server-protocol-core` rule — [[F-SMR-selftest-discovery]]. |
-| T-selftest-txt | RQ-SRV-012 | run the real `mapfi-server selftest` | the report has a `txt` entry with `ok: true` asserting the golden [[F-SMR-txt-order]] without a socket — [[F-SMR-selftest-txt]]. |
-| T-responder-lifecycle | RQ-SRV-011 | `serve` started on a fixed free port, then SIGINT | `run_responder` is called with the port the HTTP listener actually bound, after the bind, and `MdnsResponder::shutdown` runs before exit — [[F-SMR-lifecycle]]. |
+| T-selftest-degraded | RQ-SRV-012 | in-process (`src/cli.rs` unit test): a `MulticastStatus` with `ok: false` and a reason passed through `build_selftest_report`, because no holder can be installed on the macOS gate host where the system mDNS daemon already owns [[F-SMR-mdns-port]] | the report has a `discovery` entry with `ok: true` and `detail` beginning `degraded:` and naming that reason; the other entries and the top-level `ok` and exit status follow the `server-protocol-core` rule — [[F-SMR-selftest-discovery]]. |
+| T-selftest-active | RQ-SRV-012 | run the real `mapfi-server selftest` on the gate host, where the platform mDNS daemon already holds [[F-SMR-mdns-port]] | the `discovery` entry has `ok: true` and empty `detail`; a bind that sets only `SO_REUSEADDR` fails against that daemon and reports `degraded:` here, so the row gates the Unix `SO_REUSEPORT`; the top-level verdict follows the `server-protocol-core` rule — [[F-SMR-selftest-discovery]]. |
+| T-selftest-txt | RQ-SRV-012 | run the real `mapfi-server selftest` | the report has a `txt` entry with `ok: true` asserting the golden [[F-SMR-txt-order]] without a socket, and the pre-existing check names still appear in their original order before `discovery` and `txt` — [[F-SMR-selftest-txt]]. |
+| T-responder-lifecycle | RQ-SRV-011 | `serve` started on a fixed free port, the announcement observed, then SIGINT | the SRV record in the announcement carries the port printed in the `mapfi-server: listening on <addr>` startup line, and after SIGINT a goodbye with all owned records at TTL 0 is received on the joined group — [[F-SMR-lifecycle]]. |
 | T-no-os-utility | RQ-SRV-011 | source scan of discovery modules | no shell utility, native Bonjour/Avahi API, `/proc/net/*` or hand-rolled ioctl; enumeration uses a portable crate — [[F-SMR-in-process]]. |
 | T-gates | RQ-SRV-012 | run the `rust-developer` gate set | all gates of `phases/round-00-toolchain.md` green, including the per-file coverage gate (threshold 70, zero-measurable-line files exempt), with the rule's coverage floors. |

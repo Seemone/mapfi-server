@@ -1,5 +1,5 @@
 - id: ENV-004
-  claim: The trunk has no Rust source tree, Cargo manifest, or prior server implementation to re-derive behaviour from.
+  claim: The trunk already holds the `server-protocol-core` Rust implementation - `Cargo.toml` naming `mapfi-server`, `Cargo.lock`, `src/main.rs`, `src/cli.rs`, `src/config.rs`, `src/http.rs`, `src/protocol.rs`, `src/service.rs` and `tests/conformance.rs` - which the responder extends.
   kind: repo
   status: probe
   runs: auto
@@ -19,5 +19,14 @@
   why_unprobeable: needs other host OS targets and toolchains that are not present on this host
   if_wrong: the portability section is rewritten around the failing target before apply
   cited_by: [RQ-SRV-011]
+  approved_by: auto
+  approval: {reason: "assumed automatically by the gate; the product manager or engineer may reject it before apply", date: 2026-12-11}
+- id: ENV-007
+  claim: The gate host has at least one multicast-capable, IPv6-enabled interface and can bind UDP 5353 with `SO_REUSEADDR` plus `SO_REUSEPORT`.
+  kind: platform
+  status: assumed
+  why_unprobeable: a fix pass runs no probe, and multicast group-join and IPv6 reachability cannot be established by reading the design documents
+  if_wrong: T-selftest-active and T-query-multicast are recorded as skipped with that reason on the host, and the responder is exercised through injected observations only
+  cited_by: [RQ-SRV-012]
   approved_by: auto
   approval: {reason: "assumed automatically by the gate; the product manager or engineer may reject it before apply", date: 2026-12-11}

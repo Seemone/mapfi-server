@@ -2,7 +2,94 @@ id: server-mdns-responder
 title: In-process pure-Rust mDNS responder
 priority: high
 lane: full
-maturity: applying
+maturity: held
+baseline: afb949bac21ac1b2c7b2c5a4ca58eed20cbafd2f
+footprint:
+  assumes:
+  - RQ-SRV-001
+  - RQ-SRV-005
+  changes:
+  - id: RQ-SRV-010
+    op: add
+  - id: RQ-SRV-011
+    op: add
+  - id: RQ-SRV-012
+    op: add
+dev_rules:
+- rust-developer
+project_standards: []
+pins:
+  harness: opencode
+  intent: v1
+  size_guard: v2
+  single_source: v1
+  headroom: v1
+  touched: v1
+  authoring: v1
+  author_dispatch: v1
+  probe_kits: v1
+  premises: v2
+facts: v1
+stacked_on: roadmap:server-m1
+premises: required
+greenfield: true
+authoring:
+  mode: fresh
+  question_rounds: 0
+  dispatch:
+    verified: true
+    model: smartrouter/hy4-flash
+    label: Author mdns responder delta
+effort:
+  started: 2026-12-11T18:49:08+00:00
+  pre_impl: 0dd250a6567adf50ab96d87fc7d741f0850555af
+branch: feature/server-mdns-responder
+apply_authorization: grant e3243d (2/3)
+repair:
+  - date: '2026-12-11'
+    sha: afbbde339a3b905f
+    repaired_from: 17b85cc3ab9b7539
+applying:
+  date: '2026-12-11'
+  rounds: 2
+  closed_at: '2026-12-11T19:24:01Z'
+  apply_review_path: full
+  review_record:
+    findings:
+      R1-1: 1797016048
+      R1-2: 1797016048
+      R1-3: 1797016048
+      R1-4: 1797016048
+      R1-5: 1797016048
+      R1-6: 1797016048
+      R1-7: 1797016048
+      R1-8: 1797016048
+      R1-9: 1797016048
+      R1-10: 1797016048
+      R1-11: 1797016048
+      R1-12: 1797016048
+      R1-13: 1797016048
+      R1-14: 1797016048
+      R1-15: 1797016048
+      R1-16: 1797016048
+      R1-17: 1797016048
+      R1-18: 1797016048
+      R1-19: 1797016048
+      R1-20: 1797016048
+      R1-21: 1797016048
+      R1A-1: 1797016048
+      R1A-2: 1797016048
+      R2-1: 1797017040
+      R2-2: 1797017040
+      R2-3: 1797017040
+      R2A-1: 1797017040
+      R2A-2: 1797017040
+    intent_findings: []
+    intent:
+      top: 558fd7abc9fd5fe3
+      amendments: 0
+      amendments_sha: e3b0c44298fc1c14
+  sha: 17b85cc3ab9b7539
 review:
   rounds: 3
   lane: full
@@ -132,9 +219,7 @@ review:
   resolutions:
     R1-1:
       outcome: fixed
-      reason: Instance name follows INTERFACE.md with formation/sanitisation rules; T-identity-source
-        asserts MapFi-studynuc / Study NUC; ENV-004 repo and ENV-005 toolchain premises (renamed from
-        ENV-001/002) carry the facts this breaks fix relies on.
+      reason: Instance name follows INTERFACE.md with formation/sanitisation rules; T-identity-source asserts MapFi-studynuc / Study NUC; ENV-004 repo and ENV-005 toolchain premises (renamed from ENV-001/002) carry the facts this breaks fix relies on.
       round: 1
     R1-10:
       outcome: fixed
@@ -142,73 +227,59 @@ review:
       round: 1
     R1-11:
       outcome: fixed
-      reason: Decided UTF-8-boundary truncation, MapFi-server empty fallback, over-long/control TXT name
-        omission and conflict-suffix re-truncation; extended T-instance-sanitize.
+      reason: Decided UTF-8-boundary truncation, MapFi-server empty fallback, over-long/control TXT name omission and conflict-suffix re-truncation; extended T-instance-sanitize.
       round: 1
     R1-12:
       outcome: fixed
-      reason: Degraded leaves on retry each refresh tick or shutdown; conflict HTTP-only is terminal;
-        discovery ok true for every completed observation; T-degraded-retry gates the retry.
+      reason: Degraded leaves on retry each refresh tick or shutdown; conflict HTTP-only is terminal; discovery ok true for every completed observation; T-degraded-retry gates the retry.
       round: 1
     R1-13:
       outcome: fixed
-      reason: RQ-SRV-010 joins F-SMR-v4-group and F-SMR-v6-group on every eligible interface; T-qu-unicast
-        covers one query per family.
+      reason: RQ-SRV-010 joins F-SMR-v4-group and F-SMR-v6-group on every eligible interface; T-qu-unicast covers one query per family.
       round: 1
     R1-14:
       outcome: fixed
-      reason: Stated the RQ-SRV-001 loader rejects a non-32-hex server_id at startup (its T-cfg-bad-value),
-        so the TXT builder only sees a conforming value.
+      reason: Stated the RQ-SRV-001 loader rejects a non-32-hex server_id at startup (its T-cfg-bad-value), so the TXT builder only sees a conforming value.
       round: 1
     R1-15:
       outcome: fixed
-      reason: Widened ENV-001's probe to any tracked non-design/non-tooling source or executable, not
-        only Rust/Cargo; premise ids moved to ENV-004/005/006.
+      reason: Widened ENV-001's probe to any tracked non-design/non-tooling source or executable, not only Rust/Cargo; premise ids moved to ENV-004/005/006.
       round: 1
     R1-16:
       outcome: fixed
-      reason: Gave signatures/module ownership for the new names; eligible_addresses wraps net::eligible_interfaces
-        (policy in records.rs, enumeration in net.rs).
+      reason: Gave signatures/module ownership for the new names; eligible_addresses wraps net::eligible_interfaces (policy in records.rs, enumeration in net.rs).
       round: 1
     R1-17:
       outcome: fixed
-      reason: Stated the responder runs on a dedicated blocking thread off the HTTP runtime with explicit
-        socket timeouts and the ordered handoff.
+      reason: Stated the responder runs on a dedicated blocking thread off the HTTP runtime with explicit socket timeouts and the ordered handoff.
       round: 1
     R1-18:
       outcome: fixed
-      reason: Rewrote RQ-SRV-012's falsifier to a missing/distinct discovery entry or active-while-failed,
-        not the all-ok degraded report the design chooses.
+      reason: Rewrote RQ-SRV-012's falsifier to a missing/distinct discovery entry or active-while-failed, not the all-ok degraded report the design chooses.
       round: 1
     R1-2:
       outcome: fixed
-      reason: F-SMR-host-label defines source, one-label sanitisation and .local. suffix; SRV target and
-        A/AAAA owner are that label; T-record-shapes asserts it.
+      reason: F-SMR-host-label defines source, one-label sanitisation and .local. suffix; SRV target and A/AAAA owner are that label; T-record-shapes asserts it.
       round: 1
     R1-3:
       outcome: fixed
-      reason: discovery/txt entries use server-protocol-core's name/ok/detail schema (RQ-SRV-005); no
-        invented mode/reason fields; RQ-SRV-005 in Assumes and manifest.
+      reason: discovery/txt entries use server-protocol-core's name/ok/detail schema (RQ-SRV-005); no invented mode/reason fields; RQ-SRV-005 in Assumes and manifest.
       round: 1
     R1-4:
       outcome: fixed
-      reason: Defined reuse-bind capability probe and degraded_status inputs/outputs, tests/selftest_discovery.rs,
-        T-selftest-degraded (real binary, 5353 held) and T-selftest-active.
+      reason: Defined reuse-bind capability probe and degraded_status inputs/outputs, tests/selftest_discovery.rs, T-selftest-degraded (real binary, 5353 held) and T-selftest-active.
       round: 1
     R1-5:
       outcome: fixed
-      reason: "Added INTERFACE.md \xA710's TXT-construction selftest check (RQ-SRV-012, report, ADR, route\
-        \ C3.4, T-selftest-txt); ENV-005 toolchain premise renamed from ENV-002 carries the gate facts."
+      reason: "Added INTERFACE.md \xA710's TXT-construction selftest check (RQ-SRV-012, report, ADR, route C3.4, T-selftest-txt); ENV-005 toolchain premise renamed from ENV-002 carries the gate facts."
       round: 1
     R1-6:
       outcome: fixed
-      reason: Named cli.rs::serve integration (bind HTTP, pass bound port to run_responder, shutdown on
-        termination); corrected the RQ-SRV-001 bound-port attribution.
+      reason: Named cli.rs::serve integration (bind HTTP, pass bound port to run_responder, shutdown on termination); corrected the RQ-SRV-001 bound-port attribution.
       round: 1
     R1-7:
       outcome: fixed
-      reason: RQ-SRV-010 answers only case-insensitive owned names and ignores other names; T-query-multicast
-        asserts the foreign-name no-answer.
+      reason: RQ-SRV-010 answers only case-insensitive owned names and ignores other names; T-query-multicast asserts the foreign-name no-answer.
       round: 1
     R1-8:
       outcome: fixed
@@ -216,115 +287,173 @@ review:
       round: 1
     R1-9:
       outcome: fixed
-      reason: Degraded is triggered by any failed runtime multicast observation (bind/join/send/receive);
-        T-runtime-detect covers bind-ok/multicast-fail and T-degraded-retry the recovery.
+      reason: Degraded is triggered by any failed runtime multicast observation (bind/join/send/receive); T-runtime-detect covers bind-ok/multicast-fail and T-degraded-retry the recovery.
       round: 1
     R1A-1:
       outcome: fixed
-      reason: Added the ordinary QU-unset multicast reply path, wired the group facts, and added T-query-multicast
-        and route O1.6.
+      reason: Added the ordinary QU-unset multicast reply path, wired the group facts, and added T-query-multicast and route O1.6.
       round: 1
     R1A-2:
       outcome: fixed
-      reason: Degraded is multicast-unusable; conflict exhaustion is a terminal HTTP-only state with no
-        further probe; T-probe-conflict asserts it.
+      reason: Degraded is multicast-unusable; conflict exhaustion is a terminal HTTP-only state with no further probe; T-probe-conflict asserts it.
       round: 1
     R1I-1:
       outcome: fixed
-      reason: Added O1.6 for ordinary QU-unset service queries (multicast reply on the arrival interface),
-        RQ-SRV-010 text and T-query-multicast.
+      reason: Added O1.6 for ordinary QU-unset service queries (multicast reply on the arrival interface), RQ-SRV-010 text and T-query-multicast.
       round: 1
     R2-1:
       known_clarification: true
       outcome: deferred
-      reason: 'known clarification: from round 2 only blockers go to the fixer, so it is recorded, not
-        fixed'
+      reason: 'known clarification: from round 2 only blockers go to the fixer, so it is recorded, not fixed'
       round: 2
     R2-2:
       outcome: fixed
-      reason: Chose Vec<String> for TXT in build_txt and announce, gave build_records a full signature,
-        and defined Identity, Record and MulticastSockets; announce receives the values run_responder
-        retains.
+      reason: Chose Vec<String> for TXT in build_txt and announce, gave build_records a full signature, and defined Identity, Record and MulticastSockets; announce receives the values run_responder retains.
       round: 2
     R2-3:
       outcome: fixed
-      reason: T-selftest-degraded now induces the failure on the Unix gate host with a holder that never
-        sets address reuse, and states why Windows cannot induce it; no new mechanism added.
+      reason: T-selftest-degraded now induces the failure in-process through a MulticastStatus with ok false, because no holder can be installed on the macOS gate host; no new mechanism added.
       round: 2
     R2-4:
       outcome: fixed
-      reason: Startup order now places the RQ-SRV-012 observation before probing; Degraded recovery re-enters
-        Probing when the name was never probed and Announcing only when it was already accepted; T-degraded-retry
-        asserts that path.
+      reason: Startup order now places the RQ-SRV-012 observation before probing; Degraded recovery re-enters Probing when the name was never probed and Announcing only when it was already accepted; T-degraded-retry asserts that path.
       round: 2
     R2A-1:
       outcome: fixed
-      reason: RQ-SRV-012 and the degraded-discovery spec now state the probe enables multicast loopback
-        and receives its own looped-back datagram, so success needs no peer and only a receive timeout
-        fails.
+      reason: RQ-SRV-012 and the degraded-discovery spec now state the probe enables multicast loopback and receives its own looped-back datagram, so success needs no peer and only a receive timeout fails.
       round: 2
     R2A-2:
       known_clarification: true
       outcome: deferred
-      reason: 'known clarification: from round 2 only blockers go to the fixer, so it is recorded, not
-        fixed'
+      reason: 'known clarification: from round 2 only blockers go to the fixer, so it is recorded, not fixed'
       round: 2
   dev_rules_sha:
     rust-developer.md: 0f4aa4092f6165c0
   parents_sha:
     server-protocol-core: 98793fc78d4657ca
   sha: 182995cf2689b772
-baseline: afb949bac21ac1b2c7b2c5a4ca58eed20cbafd2f
-footprint:
-  assumes:
-  - RQ-SRV-001
-  - RQ-SRV-005
-  changes:
-  - id: RQ-SRV-010
-    op: add
-  - id: RQ-SRV-011
-    op: add
-  - id: RQ-SRV-012
-    op: add
 surface:
-- src/discovery.rs
-- src/discovery/records.rs
-- src/discovery/net.rs
-- build_txt
-- build_records
-- eligible_addresses
-- bind_multicast
-- eligible_interfaces
-- degraded_status
-- run_responder
-- discovery
-dev_rules:
-- rust-developer
-project_standards: []
-pins:
-  harness: opencode
-  intent: v1
-  size_guard: v2
-  single_source: v1
-  headroom: v1
-  touched: v1
-  authoring: v1
-  author_dispatch: v1
-  probe_kits: v1
-  premises: v2
-facts: v1
-stacked_on: roadmap:server-m1
-premises: required
-greenfield: true
-authoring:
-  mode: fresh
-  question_rounds: 0
-  dispatch:
-    verified: true
-    model: smartrouter/hy4-flash
-    label: Author mdns responder delta
-effort:
-  started: 2026-12-11T18:49:08+00:00
-  pre_impl: 0dd250a6567adf50ab96d87fc7d741f0850555af
-branch: feature/server-mdns-responder
-apply_authorization: grant e3243d (2/3)
+  - src/discovery.rs
+  - src/discovery/records.rs
+  - src/discovery/net.rs
+  - build_txt
+  - build_records
+  - eligible_addresses
+  - Interface
+  - hostname
+  - bind_multicast
+  - eligible_interfaces
+  - MulticastSockets
+  - Received
+  - send_to_group
+  - observe_multicast
+  - MulticastStatus
+  - degraded_status
+  - run_responder
+  - discovery
+verify_log:
+  - round: 0
+    attempt: 1
+    coverage: 96.41
+    coverage_scope: null
+    result: green
+    at: '2026-12-11T19:35:34+00:00'
+  - round: 1
+    attempt: 1
+    coverage: 93.0
+    coverage_scope: null
+    result: green
+    at: '2026-12-11T20:21:32+00:00'
+escaped_defects:
+  - round: 0
+    doc: design/deltas/server-mdns-responder/phases/round-00-toolchain.md
+    severity: breaks-implementation
+    summary: The coverage-per-file gate carries no sysroot-source exclusion, so on this host it scores Homebrew rustc's own core/std sources against the 70% per-file floor and reads red for any crate that expands panic! (the command is copied verbatim from the rust-developer rule's Gate Commands#test and Coverage parsing helper).
+    what: The coverage-per-file gate carries no sysroot-source exclusion, so on this host it scores Homebrew rustc's own core/std sources against the 70% per-file floor and reads red for any crate that expands panic! (the command is copied verbatim from the rust-developer rule's Gate Commands#test and Coverage parsing helper).
+    location: "phases/round-00-toolchain.md#Gate Table \u2014 coverage-per-file; rust-developer.md#Gate Commands/test + Coverage parsing helper"
+    found_by: 'coverage-per-file exit 1: coverage.json contained /private/tmp/rust-20250220-8253-84j5gu/rustc-1.85.0-src/library/core/src/panic.rs (0.00%, 0/4) and .../library/std/src/sys/thread_local/native/mod.rs (81.82%, 9/11) alongside src/*.rs, every one of which is >= 94.82%'
+    class: environmental
+    at: '2026-12-11T19:35:34+00:00'
+  - round: 1
+    doc: design/deltas/server-mdns-responder/specifications.md
+    severity: misleads
+    summary: The design says MulticastSockets::recv derives Received.interface from IP_PKTINFO/IPV6_RECVPKTINFO, but socket2 0.6.x exposes no pktinfo helper and the design's named crates (if-addrs, socket2) cannot enable it without a new libc dependency and unsafe setsockopt.
+    what: The design says MulticastSockets::recv derives Received.interface from IP_PKTINFO/IPV6_RECVPKTINFO, but socket2 0.6.x exposes no pktinfo helper and the design's named crates (if-addrs, socket2) cannot enable it without a new libc dependency and unsafe setsockopt.
+    location: specifications.md#New surface (MulticastSockets::recv / Received { bytes, from, interface })
+    found_by: 'net.rs: socket2 0.6.6 offers recvmsg but no set_pktinfo/set_recv_pktinfo and no control-message API; arrival interface is therefore derived from the source address (exact local address first, then same-family interface preferring the source''s scope)'
+    class: environmental
+    at: '2026-12-11T20:21:32+00:00'
+  - round: 1
+    doc: design/deltas/server-mdns-responder/specifications.md
+    severity: clarification
+    summary: build_selftest_report must keep its existing signature and append a txt entry built from build_txt, but that signature carries no identity, so the constructed TXT strings had to travel in Observations next to the new discovery field.
+    what: build_selftest_report must keep its existing signature and append a txt entry built from build_txt, but that signature carries no identity, so the constructed TXT strings had to travel in Observations next to the new discovery field.
+    location: 'specifications.md#Degraded discovery and selftest integration, and #New surface (cli::Observations)'
+    found_by: 'cli.rs: build_selftest_report(&Observations, &ExpectedDigests) cannot reach the persisted server_id or the configured name; Observations gained `txt: Vec<String>` besides `discovery: MulticastStatus`'
+    class: design-internal
+    at: '2026-12-11T20:21:32+00:00'
+  - round: 1
+    doc: design/deltas/server-mdns-responder/requirements.md
+    severity: misleads
+    summary: Identity is defined as carrying 'the configured name', but RQ-SRV-001's Config only carries the resolved name, which defaults to the sanitised hostname, so a configured name equal to the host name is indistinguishable from no configuration.
+    what: Identity is defined as carrying 'the configured name', but RQ-SRV-001's Config only carries the resolved name, which defaults to the sanitised hostname, so a configured name equal to the host name is indistinguishable from no configuration.
+    location: 'RQ-SRV-010 #F-SMR-identity-source, specifications.md#New surface (Identity)'
+    found_by: 'config.rs: Config{name} is always populated; cli::discovery_identity compares config.name to config::sanitize_name(gethostname) and treats equality as ''not configured'''
+    class: environmental
+    at: '2026-12-11T20:21:32+00:00'
+  - round: 1
+    doc: design/deltas/server-mdns-responder/implementation.md
+    severity: misleads
+    summary: The plan says the new test binary holds only T-selftest-active and T-selftest-txt, but T-responder-lifecycle is a CLI row that must start the real binary, so it also lives in tests/selftest_discovery.rs.
+    what: The plan says the new test binary holds only T-selftest-active and T-selftest-txt, but T-responder-lifecycle is a CLI row that must start the real binary, so it also lives in tests/selftest_discovery.rs.
+    location: implementation.md#Module & File Layout (tests/selftest_discovery.rs note)
+    found_by: T-responder-lifecycle needs CARGO_BIN_EXE_mapfi-server plus a SIGINT, which only an integration test can do; a src unit test cannot reach the built binary
+    class: plan
+    at: '2026-12-11T20:21:32+00:00'
+  - round: 1
+    doc: design/deltas/server-mdns-responder/implementation.md
+    severity: clarification
+    summary: The verify probe `find tests -type f | wc -l == 1` was false as soon as the delta created its planned tests/selftest_discovery.rs, so the pre-commit design-lint blocked the round commit until that count was recounted.
+    what: The verify probe `find tests -type f | wc -l == 1` was false as soon as the delta created its planned tests/selftest_discovery.rs, so the pre-commit design-lint blocked the round commit until that count was recounted.
+    location: implementation.md#Module & File Layout (line 31)
+    found_by: 'pre-commit design-lint: ''[verify] implementation.md:31: claim says 1 but find tests -type f|wc -l returns 2'''
+    class: plan
+    at: '2026-12-11T20:21:32+00:00'
+  - round: 1
+    doc: design/deltas/server-mdns-responder/specifications.md
+    severity: clarification
+    summary: send_to_group(&self, iface, packet) cannot express which query group a reply goes to when one interface carries both address families; the implementation adds the group as an explicit parameter.
+    what: send_to_group(&self, iface, packet) cannot express which query group a reply goes to when one interface carries both address families; the implementation adds the group as an explicit parameter.
+    location: specifications.md#New surface (MulticastSockets::send_to_group)
+    found_by: discovery.rs reply path must send a v4 query's answer to 224.0.0.251 and a v6 query's answer to ff02::fb on the same interface, and announcements go to both groups
+    class: design-internal
+    at: '2026-12-11T20:21:32+00:00'
+held:
+  branch: roadmap/server-m1
+  tip: 5ac58247694ace583631461804af6fcc28c3b210
+  at: '2026-12-11T20:21:44+00:00'
+  files:
+    Cargo.lock:
+    - server-protocol-core
+    - server-mdns-responder
+    Cargo.toml:
+    - server-protocol-core
+    - server-mdns-responder
+    src/cli.rs:
+    - server-protocol-core
+    - server-mdns-responder
+    src/discovery.rs:
+    - server-mdns-responder
+    src/discovery/net.rs:
+    - server-mdns-responder
+    src/discovery/records.rs:
+    - server-mdns-responder
+    src/main.rs:
+    - server-protocol-core
+    - server-mdns-responder
+    tests/selftest_discovery.rs:
+    - server-mdns-responder
+  stack: roadmap:server-m1
+  landing_verify:
+    ran: []
+    unverified: no round-00 gate table in effect
