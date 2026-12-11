@@ -25,3 +25,4 @@ F-SRV-max-client-conns: {value: 2, unit: concurrent-connections, doc: requiremen
 F-SRV-read-header-timeout: {value: 5, unit: seconds, doc: requirements.md}
 F-SRV-keepalive-timeout: {value: 30, unit: seconds, doc: requirements.md}
 F-SRV-shutdown-drain: {value: 2, unit: seconds, doc: requirements.md}
+F-SRV-write-timeout: {value: 30, unit: seconds, doc: requirements.md}

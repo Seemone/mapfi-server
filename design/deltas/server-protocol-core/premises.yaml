@@ -1,5 +1,5 @@
 - id: ENV-001
-  claim: The trunk has no Cargo manifest, Rust source tree, or prior server implementation to re-derive behaviour from.
+  claim: The repository holds at most one Rust crate, `mapfi-server` (the toolchain skeleton this delta's ROUND-00 creates), and no Python or other prior server implementation to re-derive behaviour from.
   kind: repo
   status: probe
   runs: auto
@@ -17,7 +17,7 @@
   kind: platform
   status: assumed
   why_unprobeable: needs other host OS targets and toolchains that are not present on this host
-  if_wrong: the portability section is rewritten around the failing target before apply
+  if_wrong: the binary is not Tier-1 portable as the intent requires, so the failing target's code is fixed before the binary is presented as portable, or the portability scope is narrowed with the user
   cited_by: [RQ-SRV-001]
   approved_by: auto
   approval: {reason: "assumed automatically by the gate; the product manager or engineer may reject it before apply", date: 2026-12-11}

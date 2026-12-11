@@ -1,9 +1,9 @@
-generated_against: c5d033fbe11a6fe84331f466fcfc8a9e22fc680f
+generated_against: ecf48a81d95d9a8b326eae3479f595193fce9378
 deltas:
 - id: server-protocol-core
   title: v1 HTTP protocol core, config and selftest
   priority: high
-  maturity: applying
+  maturity: held
   baseline: e97479402331483c22834da4a2fae8c18eb3e18c
   flag: clean
   intersecting:
