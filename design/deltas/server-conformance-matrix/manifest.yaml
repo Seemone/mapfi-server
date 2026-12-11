@@ -2,18 +2,24 @@ id: server-conformance-matrix
 title: Golden vectors, contract tests and cross-OS CI matrix
 priority: high
 lane: full
-maturity: intent
+maturity: draft
 baseline: 64f5aa04a18c703f04e60cf344db2cf5531a11b0
 footprint:
-  assumes: [RQ-SRV-002, RQ-SRV-003, RQ-SRV-004, RQ-SRV-010, RQ-SRV-012]
+  assumes:
+  - RQ-SRV-002
+  - RQ-SRV-003
+  - RQ-SRV-004
+  - RQ-SRV-010
+  - RQ-SRV-012
   changes:
-    - id: RQ-SRV-020
-      op: add
-    - id: RQ-SRV-021
-      op: add
-    - id: RQ-SRV-022
-      op: add
-dev_rules: [rust-developer]
+  - id: RQ-SRV-020
+    op: add
+  - id: RQ-SRV-021
+    op: add
+  - id: RQ-SRV-022
+    op: add
+dev_rules:
+- rust-developer
 project_standards: []
 pins:
   harness: opencode
@@ -30,3 +36,13 @@ facts: v1
 stacked_on: roadmap:server-m1
 premises: required
 greenfield: true
+surface:
+- .github/workflows/ci.yml
+- docs/windows-first-run.md
+authoring:
+  mode: fresh
+  question_rounds: 0
+  dispatch:
+    verified: true
+    model: smartrouter/hy4-flash
+    label: Author server-conformance-matrix delta
