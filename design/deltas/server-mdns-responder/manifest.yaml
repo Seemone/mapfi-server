@@ -376,3 +376,20 @@ effort:
   pre_impl: 0dd250a6567adf50ab96d87fc7d741f0850555af
 branch: feature/server-mdns-responder
 apply_authorization: grant e3243d (2/3)
+verify_log:
+  - {round: 0, attempt: 1, coverage: 96.41, coverage_scope: null, result: green, at: '2026-12-11T19:35:34+00:00'}
+escaped_defects:
+  - {round: 0, doc: design/deltas/server-mdns-responder/phases/round-00-toolchain.md,
+  severity: breaks-implementation, summary: 'The coverage-per-file gate carries no
+    sysroot-source exclusion, so on this host it scores Homebrew rustc''s own core/std
+    sources against the 70% per-file floor and reads red for any crate that expands
+    panic! (the command is copied verbatim from the rust-developer rule''s Gate Commands#test
+    and Coverage parsing helper).', what: 'The coverage-per-file gate carries no sysroot-source
+    exclusion, so on this host it scores Homebrew rustc''s own core/std sources against
+    the 70% per-file floor and reads red for any crate that expands panic! (the command
+    is copied verbatim from the rust-developer rule''s Gate Commands#test and Coverage
+    parsing helper).', location: "phases/round-00-toolchain.md#Gate Table \u2014 coverage-per-file;\
+    \ rust-developer.md#Gate Commands/test + Coverage parsing helper", found_by: 'coverage-per-file
+    exit 1: coverage.json contained /private/tmp/rust-20250220-8253-84j5gu/rustc-1.85.0-src/library/core/src/panic.rs
+    (0.00%, 0/4) and .../library/std/src/sys/thread_local/native/mod.rs (81.82%, 9/11)
+    alongside src/*.rs, every one of which is >= 94.82%', class: environmental, at: '2026-12-11T19:35:34+00:00'}
