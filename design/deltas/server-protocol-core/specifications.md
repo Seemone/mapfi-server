@@ -6,12 +6,12 @@
 
 One self-contained binary is the v1 LAN probe endpoint (RQ-SRV-002, RQ-SRV-003,
 RQ-SRV-005). It is built on `tokio` with the `hyper` HTTP stack (`INTERFACE.md`
-§10 P-4 permits that family) and binds every interface on its configured port,
-so a phone on the same LAN reaches it (RQ-SRV-001). The frozen wire contract
+§10 P-4 permits that family) and binds the IPv4 wildcard on its configured
+port, so a phone on the same LAN reaches it (RQ-SRV-001). The frozen wire contract
 is `INTERFACE.md` v1.1.0 §3–§7, §10, §11 and §15 plus `SPEC.md` M1; this delta
 implements the HTTP core, config and selftest, leaving the mDNS responder, the
 Swift app, upload/TLS/auth, UDP probing and server-side storage to other work.
-The trunk has no prior implementation to re-derive from <!-- env: ENV-001 -->.
+No prior server implementation exists to re-derive from <!-- env: ENV-001 -->.
 Behaviour and literals are owned by `RQ-SRV-001`–`RQ-SRV-005` and cited by id
 here rather than restated.
 
@@ -37,7 +37,8 @@ referenced from facts rather than restated:
 
 1. absent → [[F-SRV-default-bytes]];
 2. more than one occurrence → `bad_request`;
-3. match [[F-SRV-bytes-regex]] and fit `u64`, otherwise `bad_request`;
+3. match [[F-SRV-bytes-regex]] (every matching value fits `u64`), otherwise
+   `bad_request`;
 4. clamp into [[F-SRV-min-bytes]]–[[F-SRV-max-bytes]] per
    [[F-SRV-clamp-not-reject]];
 5. ignore other query keys.
@@ -51,19 +52,23 @@ For the same requirement, `payload` advances a `u64` state by `state ^= state >>
 The app-side warm-up clamp is [[F-SRV-warmup-min]]–[[F-SRV-warmup-max]]; this
 server emits only [[F-SRV-warmup-bytes]]. The `http` gate admits at most
 [[F-SRV-max-downloads]] downloads and answers `503` beyond it (RQ-SRV-003).
-`pub struct Timeouts` carries one `Duration` each for `read_header`, `keepalive`
-and `shutdown_drain`: its `Default` is built from
-[[F-SRV-read-header-timeout]], [[F-SRV-keepalive-timeout]] and
-[[F-SRV-shutdown-drain]] and is passed to the HTTP builder, and
-`T-timeouts-config` reads it, with no test that sleeps to observe them.
+`pub struct Timeouts` carries one `Duration` each for `read_header`, `keepalive`,
+`shutdown_drain` and `response_write`: its `Default` is built from
+[[F-SRV-read-header-timeout]], [[F-SRV-keepalive-timeout]],
+[[F-SRV-shutdown-drain]] and [[F-SRV-write-timeout]] and is passed to the HTTP
+builder; the download handler applies `response_write` to each body write and,
+on expiry, drops the response and releases its download slot (RQ-SRV-003).
+`T-timeouts-config` reads the struct, with no test that sleeps to observe them.
 `cli::serve` installs a `ctrlc` handler that stops accepting, drains in-flight
 requests for at most [[F-SRV-shutdown-drain]] and closes the listener
 (RQ-SRV-003), gated by `T-shutdown-signal`.
 
 ## Error and version mechanism
 
-`ErrorCode::as_str` and `http_status` implement the pairs named in RQ-SRV-004.
-`http` wraps every non-2xx through one `ErrorResponse` constructor so a handler
+`ErrorCode::as_str` and `http_status` implement the pairs named in RQ-SRV-004;
+the router answers `426` for an absent or unsupported `X-Mapfi-Protocol` before
+dispatch (RQ-SRV-004). `http` wraps every non-2xx through one `ErrorResponse`
+constructor so a handler
 cannot bypass [[F-SRV-version-echo]] by writing its own body. `message` comes
 from a closed string table, not from error chains, satisfying
 [[F-SRV-error-message]]; dispatch of unknown paths, trailing slashes, wrong
@@ -127,10 +132,11 @@ uses sleep, wall-clock assertions or a real external service.
 
 ## Calls made on your behalf
 
-- Call made on your behalf: a missing `X-Mapfi-Protocol` header is answered `426`
-  by this binary. The contract allows a development-build success response, but
-  no build profile is in scope and one settled behaviour is needed for the
-  conformance report; the choice follows RQ-SRV-004.
+- Call made on your behalf: a missing `X-Mapfi-Protocol` header, or a present but
+  unsupported value, is answered `426` by this binary. The contract allows a
+  development-build success response, but no build profile is in scope and one
+  settled behaviour is needed for the conformance report; the choice follows
+  RQ-SRV-004.
 - Call made on your behalf: TXT construction is not implemented or checked by
   selftest. `INTERFACE.md` §10 names that check, but mDNS discovery is out of
   scope in the intent and TXT construction is owned by the sibling

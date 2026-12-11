@@ -1,2 +1,2 @@
-# probe ENV-001 · 2026-12-11T14:56:32Z · exit 0 · runs auto · sha 3e6bc7e59935
-greenfield confirmed: no Rust/Python sources or Cargo manifest in the trunk
+# probe ENV-001 · 2026-12-11T16:00:59Z · exit 0 · runs auto · sha a572ad0dccbc
+no prior server implementation: at most one crate, mapfi-server
