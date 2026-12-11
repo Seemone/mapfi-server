@@ -24,10 +24,17 @@
  ],
  "migrated_from": null,
  "redesign_owed": [],
- "round": 1,
+ "round": 2,
  "rounds": [
   {
-   "blocking": {},
+   "blocking": {
+    "applied": 2,
+    "declined": 0,
+    "lowest_before": null,
+    "previous_total": null,
+    "total": 2,
+    "unsettled": 0
+   },
    "classes": {
     "server-conformance-matrix": {
      "class": 1,
@@ -43,17 +50,21 @@
     }
    },
    "cost": {
-    "author": 0,
+    "author": 1,
     "reads": 6,
     "tokens": {
-     "author": null,
+     "author": 445413,
      "reads": 1196865,
-     "root": null,
+     "root": 3241514,
      "source": "none"
     },
-    "wall_s": 0
+    "wall_s": 746
    },
    "dispatch": {
+    "author": {
+     "note": null,
+     "verified": true
+    },
     "reads": {
      "note": null,
      "verified": true
@@ -62,12 +73,260 @@
    "doc_bytes": 11983,
    "doc_lines": 198,
    "doc_sha": "c3c45d1aeb21bd4b75a52071c5942ab63d4be58130a5947d6d6047dd195153dc",
-   "doc_sha_after": null,
-   "growth": {},
+   "doc_sha_after": "14016fe15da220126099d3332bdb58dd297ad8b1b1311e90e2aa51fc603acda2",
+   "growth": {
+    "bytes": 197,
+    "top_words_by_member": {
+     "server-conformance-matrix": 418,
+     "server-protocol-core": 390
+    },
+    "words_by_member": {
+     "server-conformance-matrix": 30,
+     "server-protocol-core": 5
+    }
+   },
+   "landing": [
+    {
+     "change_id": "C01",
+     "cheaper_class_possible": [],
+     "landed": [
+      {
+       "class": 1,
+       "slug": "server-protocol-core"
+      },
+      {
+       "class": 1,
+       "slug": "server-conformance-matrix"
+      }
+     ]
+    },
+    {
+     "change_id": "C02",
+     "cheaper_class_possible": [],
+     "landed": [
+      {
+       "class": 1,
+       "slug": "server-conformance-matrix"
+      }
+     ]
+    }
+   ],
    "members": 3,
    "n": 1,
    "phase": "author",
-   "problems": {},
+   "problems": {
+    "P-r1-01": {
+     "blocking": true,
+     "change_id": "C01",
+     "cheaper_class_possible": [],
+     "confidence": "normal",
+     "decline_reason": null,
+     "edits": [
+      {
+       "after": "selftest command and its JSON report format.",
+       "before": "selftest command.",
+       "kind": "text",
+       "where": "server-protocol-core"
+      },
+      {
+       "after": "the all-ok verdict added to the protocol-core selftest report",
+       "before": "the selftest all-ok report",
+       "kind": "text",
+       "where": "server-conformance-matrix"
+      }
+     ],
+     "fix": "Keep `mapfi-server selftest` and its report format owned by server-protocol-core; change server-conformance-matrix's Footprint/Outcome to say it adds the conformance cases and the all-ok assertion to the selftest and report produced by server-protocol-core, not a second selftest report.",
+     "from": [
+      "ownership-A:selftest-report-claimed-twice",
+      "ownership-B:selftest-report-double-ownership"
+     ],
+     "landed": [
+      {
+       "class": 1,
+       "slug": "server-protocol-core"
+      },
+      {
+       "class": 1,
+       "slug": "server-conformance-matrix"
+      }
+     ],
+     "members": [
+      "server-protocol-core",
+      "server-conformance-matrix"
+     ],
+     "move": "choose",
+     "reason": null,
+     "repeat_of": null,
+     "repeat_of_applied": false,
+     "resolution": "server-protocol-core owns `mapfi-server selftest` and its JSON report format; server-conformance-matrix adds the all-ok verdict to that report instead of a second one.",
+     "status": "applied",
+     "triage": "intent",
+     "what": "server-protocol-core owns the whole selftest surface: its Outcome says \"`mapfi-server selftest` starts an ephemeral listener, exercises the endpoints and prints the JSON conformance report\" and its Footprint adds \"selftest command\". server-conformance-matrix then lists the same artifact in its own Footprint: \"Adds or changes: golden-vector and contract test suites, the selftest all-ok report, the CI workflow and the cross-OS verification matrix, and firewall/first-run documentation\", even though its Relies on says \"the HTTP handlers and selftest from the protocol-core member\". Read as written,"
+    },
+    "P-r1-02": {
+     "blocking": true,
+     "change_id": "C02",
+     "cheaper_class_possible": [],
+     "confidence": "normal",
+     "decline_reason": null,
+     "edits": [
+      {
+       "after": "- The server-side cases of the T-01\u2026T-24 matrix are covered, including clamped/duplicate bytes, 404/405/426/503, concurrent-download cap, warm-up then measured download and degraded discovery.\n- The suite asserts that a full run of the endpoints and selftest writes no measurement or client data to config, logs or disk.\n- A CI matrix builds",
+       "before": "- The server-side cases of the T-01\u2026T-24 matrix are covered, including clamped/duplicate bytes, 404/405/426/503, concurrent-download cap, warm-up then measured download and degraded discovery.\n- A CI matrix builds",
+       "kind": "text",
+       "where": "server-conformance-matrix"
+      },
+      {
+       "after": "adding client-data persistence and Internet calls",
+       "before": "client-data persistence and Internet calls",
+       "kind": "text",
+       "where": "server-conformance-matrix"
+      }
+     ],
+     "fix": "server-conformance-matrix should add to its Outcome and Footprint a conformance check that no client data is persisted or logged (for example inspection of logs, config and generated artefacts after the T-01\u2026T-24 run), and its Out of scope should say it does not implement client-data persistence rather than putting the whole topic out of scope. | add an outcome line to server-conformance-matrix: the contract suite or the selftest all-ok report asserts that no client data is persisted or logged (a log/config scan across a full endpoint run of the unchanged binary), so RO-3's \"no client data per",
+     "from": [
+      "ownership-A:no-client-data-check-unowned",
+      "ownership-B:no-client-data-check-unowned",
+      "order-A:ro3-no-client-data-logged-uncovered",
+      "order-B:ro3-privacy-verification-undelivered"
+     ],
+     "landed": [
+      {
+       "class": 1,
+       "slug": "server-conformance-matrix"
+      }
+     ],
+     "members": [
+      "server-protocol-core",
+      "server-conformance-matrix"
+     ],
+     "move": "assign",
+     "reason": null,
+     "repeat_of": null,
+     "repeat_of_applied": false,
+     "resolution": "server-conformance-matrix owns the RO-3 verification that a full run persists or logs no measurement or client data, and its Out of scope now bars adding persistence rather than excluding the topic.",
+     "status": "applied",
+     "triage": "intent",
+     "what": "PART 1 RO-3 makes the absence of client data part of what the conformance matrix proves: \"The unchanged binary passes the conformance matrix: golden payload hashes and the server-side T-01\u2026T-24 cases, Tier-1 build plus smoke (Linux glibc/musl x86_64 + aarch64, macOS, Windows x86_64), Tier-2 best effort, and no client data persisted or logged.\" server-conformance-matrix's Outcome enumerates only golden vectors, the T-01\u2026T-24 cases, the CI matrix and \"First-run Windows firewall documentation exists\"; no case checks that nothing is written or logged, and its Footprint puts \"client-data persistenc"
+    },
+    "P-r1-03": {
+     "blocking": false,
+     "change_id": "C03",
+     "cheaper_class_possible": [],
+     "confidence": "low",
+     "decline_reason": null,
+     "edits": [],
+     "fix": "",
+     "from": [
+      "ownership-A:golden-vector-fixture-ownership",
+      "ownership-B:golden-vector-tests-double-ownership"
+     ],
+     "landed": [],
+     "members": [
+      "server-protocol-core",
+      "server-conformance-matrix"
+     ],
+     "move": "none",
+     "reason": null,
+     "repeat_of": null,
+     "repeat_of_applied": false,
+     "resolution": "Which member's fixtures are canonical is settled in server-conformance-matrix's design, which sees the payload golden vectors server-protocol-core already wrote for RO-1.",
+     "ruling": {
+      "left_to": "server-conformance-matrix",
+      "members": [
+       "server-protocol-core",
+       "server-conformance-matrix"
+      ],
+      "question": "Does server-conformance-matrix reuse the payload golden-vector fixtures server-protocol-core writes for RO-1 and add only the canonical hello/error JSON goldens and the cross-OS execution, or does it own and maintain a separate payload fixture set?"
+     },
+     "status": "left-to-design",
+     "triage": "design",
+     "what": "server-protocol-core promises \"The deterministic xorshift64* payload matches the golden vectors, byte parsing clamps and rejects as specified\" while its Relies on states \"nothing in trunk yet \u2014 this is a greenfield delta; it relies on the frozen contract as its specification, not as a baseline requirement\", so it must bring its own copy of the vectors; server-conformance-matrix separately claims \"Golden vectors for the payload generator and the canonical hello/error JSON are implemented as tests and pass on every Tier-1 OS\" and its Footprint adds \"golden-vector and contract test suites\". Which"
+    },
+    "P-r1-04": {
+     "blocking": false,
+     "change_id": "C04",
+     "cheaper_class_possible": [],
+     "confidence": "low",
+     "decline_reason": null,
+     "edits": [],
+     "fix": "",
+     "from": [
+      "ownership-B:mDNS-degraded-state-selftest-ownership"
+     ],
+     "landed": [],
+     "members": [
+      "server-mdns-responder",
+      "server-protocol-core"
+     ],
+     "move": "none",
+     "reason": null,
+     "repeat_of": null,
+     "repeat_of_applied": false,
+     "resolution": "server-mdns-responder's own design settles how the degraded-discovery section is added to the selftest report that server-protocol-core owns.",
+     "ruling": {
+      "left_to": "server-mdns-responder",
+      "members": [
+       "server-mdns-responder",
+       "server-protocol-core"
+      ],
+      "question": "How does server-mdns-responder add the degraded-discovery state to the `mapfi-server selftest` report that server-protocol-core owns?"
+     },
+     "status": "left-to-design",
+     "triage": "design",
+     "what": "server-mdns-responder's Outcome requires 'this degraded state is visible in selftest', but `selftest` is server-protocol-core's artifact ('`mapfi-server selftest` \u2026 prints the JSON conformance report'; Footprint 'selftest command') and core's Out of scope excludes 'mDNS discovery'; server-mdns-responder's own Adds or changes lists 'the HTTP-only fallback' but not a change to selftest. The degraded-discovery section of selftest is therefore required by mDNS's intent but not claimed in its Footprint."
+    },
+    "P-r1-05": {
+     "blocking": false,
+     "change_id": "C05",
+     "cheaper_class_possible": [],
+     "confidence": "low",
+     "decline_reason": null,
+     "edits": [],
+     "fix": "",
+     "from": [
+      "contradictions-A:http-only-trigger-bind-vs-restricted-multicast"
+     ],
+     "landed": [],
+     "members": [
+      "server-mdns-responder",
+      "server-conformance-matrix"
+     ],
+     "move": "none",
+     "reason": null,
+     "repeat_of": null,
+     "repeat_of_applied": false,
+     "resolution": "Settling the trigger would require broadening server-mdns-responder's fallback (and PART 1's restricted-host rule) or accepting a PART 1 constraint no member delivers; no finding marks it blocking, so no edit was made.",
+     "status": "note-unsettled",
+     "triage": "intent",
+     "what": "The degraded/HTTP-only state is triggered by different conditions in different places. MEMBER server-mdns-responder defines it narrowly: 'When UDP 5353 cannot be bound, the server stays up in HTTP-only mode with a clear diagnostic' and its decision 'HTTP-only fallback on bind failure'. PART 1's portability rule is broader: 'runtime multicast detection, and HTTP-only fallback on restricted hosts'. MEMBER server-conformance-matrix assumes the broader condition: 'Tier-2 targets are best effort and a restricted-multicast host still satisfies the HTTP-only rule'. A host where UDP 5353 binds but mul"
+    },
+    "P-r1-06": {
+     "blocking": false,
+     "change_id": "C06",
+     "cheaper_class_possible": [],
+     "confidence": "low",
+     "decline_reason": null,
+     "edits": [],
+     "fix": "",
+     "from": [
+      "contradictions-B:windows-first-run-firewall-vs-no-privileged-step"
+     ],
+     "landed": [],
+     "members": [
+      "server-mdns-responder",
+      "server-conformance-matrix"
+     ],
+     "move": "none",
+     "reason": null,
+     "repeat_of": null,
+     "repeat_of_applied": false,
+     "resolution": "The Windows first-run choice needs either PART 1's portability constraint (which cannot change here) or an earlier-member change; no finding marks it blocking, so no edit was made.",
+     "status": "note-unsettled",
+     "triage": "intent",
+     "what": "The roadmap intent promises a server that runs 'with no OS daemon, utility install or privileged step' (PART 1 Problem: 'one self-contained Rust binary that serves the frozen v1 wire contract on every Tier-1 OS with no OS daemon, utility install or privileged step'), and the mDNS member repeats it as its own claim: 'No OS utility, native Bonjour/Avahi service or privilege escalation is involved in the default path.' The conformance member, however, delivers 'First-run Windows firewall documentation exists and requires no privilege escalation or admin-only install step' \u2014 a first-run Windows fi"
+    }
+   },
    "reads": {
     "lens-contradictions#A": {
      "at": "2026-12-11T13:09:16+01:00",
@@ -221,17 +480,101 @@
     }
    },
    "reissues": {},
+   "report": "round 1: blocking intent conflicts 2 (fixed 2, unsettled 0); first round; how-questions ruled 2; document 12180 bytes (+197)",
    "rulings_sha": "",
    "started": "2026-12-11T12:59:22+01:00",
    "stop": null,
    "t_reads_end": 1796990956.50603,
-   "t_start": 1796990362.2730591
+   "t_start": 1796990362.2730591,
+   "tokens_author": 445413
+  },
+  {
+   "blocking": {},
+   "classes": {
+    "server-conformance-matrix": {
+     "class": 1,
+     "state": "intent"
+    },
+    "server-mdns-responder": {
+     "class": 1,
+     "state": "intent"
+    },
+    "server-protocol-core": {
+     "class": 1,
+     "state": "intent"
+    }
+   },
+   "cost": {
+    "author": 0,
+    "reads": 0,
+    "tokens": {
+     "author": null,
+     "reads": null,
+     "root": null,
+     "source": "none"
+    },
+    "wall_s": 0
+   },
+   "dispatch": {},
+   "doc_bytes": 12180,
+   "doc_lines": 199,
+   "doc_sha": "14016fe15da220126099d3332bdb58dd297ad8b1b1311e90e2aa51fc603acda2",
+   "doc_sha_after": null,
+   "growth": {},
+   "members": 3,
+   "n": 2,
+   "phase": "reads",
+   "problems": {},
+   "reads": {},
+   "reissues": {},
+   "rulings_sha": "865743783e874bb42ecf2833da170f70160e7bf189921c36fe087bc076a83592",
+   "started": "2026-12-11T13:11:48+01:00",
+   "stop": null,
+   "t_start": 1796991108.346566
   }
  ],
- "rulings": {},
+ "rulings": {
+  "RL-001": {
+   "confirmed_at": null,
+   "from_problem": "P-r1-03",
+   "left_to": "server-conformance-matrix",
+   "legacy": false,
+   "members": [
+    "server-protocol-core",
+    "server-conformance-matrix"
+   ],
+   "provisional": true,
+   "question": "Does server-conformance-matrix reuse the payload golden-vector fixtures server-protocol-core writes for RO-1 and add only the canonical hello/error JSON goldens and the cross-OS execution, or does it own and maintain a separate payload fixture set?",
+   "round": 1,
+   "why": null
+  },
+  "RL-002": {
+   "confirmed_at": null,
+   "from_problem": "P-r1-04",
+   "left_to": "server-mdns-responder",
+   "legacy": false,
+   "members": [
+    "server-mdns-responder",
+    "server-protocol-core"
+   ],
+   "provisional": true,
+   "question": "How does server-mdns-responder add the degraded-discovery state to the `mapfi-server selftest` report that server-protocol-core owns?",
+   "round": 1,
+   "why": null
+  }
+ },
  "size_flagged": [],
  "stalled_rounds": 0,
- "state": "author",
- "trend": [],
+ "state": "reads",
+ "trend": [
+  {
+   "applied": 2,
+   "blocking": 2,
+   "declined": 0,
+   "new_low": null,
+   "round": 1,
+   "unsettled": 0
+  }
+ ],
  "version": 2
 }
