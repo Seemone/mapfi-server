@@ -2,7 +2,7 @@
 name: server-m1
 order: 1
 hold: false
-status: planned
+status: approved
 rounds: 12
 jobs:
   design: 3
@@ -27,5 +27,6 @@ deltas:
   lane: full
   serves:
   - RO-3
+approved_scope: roadmap:546b3637ff7ffd1b
 preflight:
   state: pending
