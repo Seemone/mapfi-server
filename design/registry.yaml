@@ -1,4 +1,4 @@
-generated_against: 86371d1c8eaa896bc25b7454a96bfc5356a4f6e5
+generated_against: c5d033fbe11a6fe84331f466fcfc8a9e22fc680f
 deltas:
 - id: server-protocol-core
   title: v1 HTTP protocol core, config and selftest
