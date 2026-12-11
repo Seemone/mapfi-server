@@ -506,16 +506,21 @@
    },
    "cost": {
     "author": 0,
-    "reads": 0,
+    "reads": 6,
     "tokens": {
      "author": null,
-     "reads": null,
+     "reads": 997249,
      "root": null,
      "source": "none"
     },
     "wall_s": 0
    },
-   "dispatch": {},
+   "dispatch": {
+    "reads": {
+     "note": null,
+     "verified": true
+    }
+   },
    "doc_bytes": 12180,
    "doc_lines": 199,
    "doc_sha": "14016fe15da220126099d3332bdb58dd297ad8b1b1311e90e2aa51fc603acda2",
@@ -523,13 +528,62 @@
    "growth": {},
    "members": 3,
    "n": 2,
-   "phase": "reads",
+   "phase": "author",
    "problems": {},
-   "reads": {},
+   "reads": {
+    "lens-contradictions#A": {
+     "at": "2026-12-11T13:16:35+01:00",
+     "digest": "b43669978bdee12a",
+     "findings": [],
+     "t": 1796991395.2024682
+    },
+    "lens-contradictions#B": {
+     "at": "2026-12-11T13:16:35+01:00",
+     "digest": "920d1dd85c44c385",
+     "findings": [
+      {
+       "fix": "server-mdns-responder should state the fallback trigger as multicast being unusable rather than socket binding alone \u2014 e.g. \"when the runtime multicast check finds no usable multicast path (5353 cannot be bound, or no interface can send and receive on the group), the server stays up in HTTP-only mode with a clear diagnostic and selftest reports the same degraded state\" \u2014 so that server-conformance-matrix's restricted-multicast and firewall-first-run cases exercise one defined degraded state instead of a mode the responder only enters on bind failure.",
+       "id": "http-only-fallback-trigger",
+       "members": [
+        "server-mdns-responder",
+        "server-conformance-matrix"
+       ],
+       "severity": "note",
+       "what": "The roadmap intent (PART 1, Constraints and quality) requires \"runtime multicast detection, and HTTP-only fallback on restricted hosts\", and RO-2 says the responder \"degrades to HTTP-only with a clear diagnostic when UDP 5353 cannot be bound\". server-mdns-responder narrows this to one signal: \"When UDP 5353 cannot be bound, the server stays up in HTTP-only mode with a clear diagnostic\" and its decision \"HTTP-only fallback on bind failure \u2014 crashing or refusing to start rejected\", while its only other mention of detection is about mechanism, not trigger: \"Multicast availability is detected at runtime, not by compile-time OS checks\". server-conformance-matrix instead expects the degraded mode on a host that is merely multicast-restricted: \"a restricted-multicast host still satisfies the HTTP-only rule\", and it must cover the \"degraded discovery\" case plus \"First-run Windows firewall documentation exists and requires no privilege escalation\". A host that can bind UDP 5353 but whose multicast never reaches clients (Windows first-run firewall blocking inbound, IGMP-snooping or multicast-disabled link) satisfies neither side jointly: under the bind-only rule the responder announces into the void and reports itself healthy (not degraded), so it breaks the \u00a710 restricted-host guarantee, and the restricted-multicast conformance case cannot be satisfied by the shipped trigger."
+      }
+     ],
+     "t": 1796991395.202469
+    },
+    "lens-order#A": {
+     "at": "2026-12-11T13:16:35+01:00",
+     "digest": "01ba0adb3fe64903",
+     "findings": [],
+     "t": 1796991395.202473
+    },
+    "lens-order#B": {
+     "at": "2026-12-11T13:16:35+01:00",
+     "digest": "3bec6fcdda2a43f7",
+     "findings": [],
+     "t": 1796991395.2024739
+    },
+    "lens-ownership#A": {
+     "at": "2026-12-11T13:16:35+01:00",
+     "digest": "0d9106b812a72b9c",
+     "findings": [],
+     "t": 1796991395.202393
+    },
+    "lens-ownership#B": {
+     "at": "2026-12-11T13:16:35+01:00",
+     "digest": "921d7e941fdedd7d",
+     "findings": [],
+     "t": 1796991395.202467
+    }
+   },
    "reissues": {},
    "rulings_sha": "865743783e874bb42ecf2833da170f70160e7bf189921c36fe087bc076a83592",
    "started": "2026-12-11T13:11:48+01:00",
    "stop": null,
+   "t_reads_end": 1796991395.202708,
    "t_start": 1796991108.346566
   }
  ],
@@ -565,7 +619,7 @@
  },
  "size_flagged": [],
  "stalled_rounds": 0,
- "state": "reads",
+ "state": "author",
  "trend": [
   {
    "applied": 2,
