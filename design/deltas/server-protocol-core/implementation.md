@@ -30,7 +30,7 @@
 | `src/cli.rs` <!-- planned-artifact --> | listener lifecycle and selftest | `serve`, `selftest`, `build_selftest_report` | `main` |
 | `tests/conformance.rs` <!-- planned-artifact --> | integration tests invoking the real binary | — | `cargo test` |
 
-No existing test <!-- verify: find tests -type f 2>/dev/null | wc -l == 0 -->
+No baseline test <!-- verify: git ls-tree -r e97479402331483c22834da4a2fae8c18eb3e18c -- tests | wc -l == 0 -->
 asserts behaviour this delta removes; no prior server implementation exists
 <!-- env: ENV-001 -->.
 
@@ -55,7 +55,7 @@ only place the delta's tests are stated; other documents reference rows by id.
 | Row | Requirement | Case | Assertion |
 |---|---|---|---|
 | T-cfg-path | RQ-SRV-001 | `--config`, `$MAPFI_CONFIG`, default | `--config <temp>` beats a different `$MAPFI_CONFIG`; with only `$MAPFI_CONFIG` set the loader reads that file; unset, with an isolated `XDG_CONFIG_HOME`/`HOME` temp dir (cleaned up) it reads `[[F-SRV-config-path]]`. |
-| T-cfg-precedence | RQ-SRV-001 | same key set at all four layers, driven by all five flags | effective value follows `[[F-SRV-config-precedence]]`: the startup line reports the flag-supplied `--port` (a config file's `port` loses to it) and hello is answered on that port, while hello carries the flag-supplied `--name`/`--server-id`/`--nic-mbps` and a `--config` temp file's values for those keys lose to the flags. |
+| T-cfg-precedence | RQ-SRV-001 | same key set at all four layers, driven by all five flags, then repeated with the flag layer withdrawn | effective value follows `[[F-SRV-config-precedence]]`: the startup line reports the flag-supplied `--port` (a config file's `port` loses to it) and hello is answered on that port, while hello carries the flag-supplied `--name`/`--server-id`/`--nic-mbps` and a `--config` temp file's values for those keys lose to the flags. The run is repeated with the flag layer withdrawn: with the same key set in both the environment and the `--config` temp file, the environment value wins and the file's value loses. |
 | T-cli-surface | RQ-SRV-001 | invoke the real binary: bare, `--help`, an unknown option, a missing value, `--port=0`, `--port 8080 --port=0`, `--config <temp>` | `--help` prints usage and exits `0`; bare, the unknown option and the missing value exit non-zero with one short ASCII stderr line; `--port=0` yields an ephemeral port reported on the startup line, and so does the repeated pair, whose last value wins; `--config` sets the path the run reads. |
 | T-bind-addr | RQ-SRV-001 | `serve` on a fixed free port | `hello` answered at one of the host's non-loopback IPv4 addresses is 200, so the listener is not loopback-only; the row takes that address as an input and skips with a stated message when the host exposes none. |
 | T-cfg-stable-id | RQ-SRV-001 | restart, delete config, and a supplied `--server-id` | `server_id` identical across restarts, 32 lowercase hex characters, a new distinct id after deletion, and a supplied id then absent leaves the persisted id as it was. |

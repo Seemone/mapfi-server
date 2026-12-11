@@ -3,6 +3,10 @@ title: v1 HTTP protocol core, config and selftest
 priority: high
 lane: full
 maturity: applying
+repair:
+- date: '2026-12-11'
+  sha: 98793fc78d4657ca
+  repaired_from: fcbdbb16351df40d
 applying:
   date: '2026-12-11'
   rounds: 3
