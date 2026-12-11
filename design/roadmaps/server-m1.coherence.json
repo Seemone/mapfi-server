@@ -1,7 +1,7 @@
 {
  "batch": null,
  "collected": {
-  "at": "2026-12-11T07:12:52+01:00",
+  "at": "2026-12-11T12:59:22+01:00",
   "bytes": 11983,
   "content_sha": "e0d6943198b8e410b90b2754f9477de7c8f094a3d8bdbf20422046a703a3a5a1",
   "lines": 198,
@@ -10,7 +10,18 @@
  "confirm": {},
  "confirmed": null,
  "dismissed": {},
- "history": [],
+ "history": [
+  {
+   "confirmed_at": null,
+   "cost": {
+    "author": 0,
+    "reads": 0,
+    "wall_s": 0
+   },
+   "stop": null,
+   "trend": []
+  }
+ ],
  "migrated_from": null,
  "redesign_owed": [],
  "round": 1,
@@ -55,9 +66,9 @@
    "reads": {},
    "reissues": {},
    "rulings_sha": "",
-   "started": "2026-12-11T07:12:52+01:00",
+   "started": "2026-12-11T12:59:22+01:00",
    "stop": null,
-   "t_start": 1796969572.280315
+   "t_start": 1796990362.2730591
   }
  ],
  "rulings": {},
