@@ -19,3 +19,5 @@
   why_unprobeable: needs other host OS targets and toolchains that are not present on this host
   if_wrong: the portability section is rewritten around the failing target before apply
   cited_by: [RQ-SRV-011]
+  approved_by: auto
+  approval: {reason: "assumed automatically by the gate; the product manager or engineer may reject it before apply", date: 2026-12-11}
