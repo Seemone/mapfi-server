@@ -14,5 +14,11 @@ deltas:
   lane: full
   serves:
   - RO-1
+- slug: server-mdns-responder
+  after:
+  - server-protocol-core
+  lane: full
+  serves:
+  - RO-2
 preflight:
   state: pending
