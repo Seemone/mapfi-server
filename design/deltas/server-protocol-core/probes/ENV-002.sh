@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ENV-002: The host has Rust 1.85+ with cargo, clippy, rustfmt, cargo-llvm-cov and usable LLVM coverage tools.
+# ENV-002: The host has Rust 1.85+ with cargo, clippy, rustfmt, cargo-llvm-cov and executable LLVM coverage tools.
 # One quick command; no sleep or polling. Exit 0 = claim holds.
 set -u
 for t in cargo rustc cargo-clippy cargo-fmt cargo-llvm-cov; do

@@ -1,3 +1,3 @@
-# probe ENV-002 · 2026-12-11T12:53:24Z · exit 0 · runs auto · sha d0d41c3c554f
+# probe ENV-002 · 2026-12-11T14:41:44Z · exit 0 · runs auto · sha d9db3ffd5204
 cargo-llvm-cov 0.6.21
 toolchain green: rustc 1.85.0; coverage at /opt/homebrew/opt/llvm/bin/llvm-cov and /opt/homebrew/opt/llvm/bin/llvm-profdata

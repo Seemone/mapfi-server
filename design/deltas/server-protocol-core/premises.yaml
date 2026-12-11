@@ -6,7 +6,7 @@
   probe: probes/ENV-001.sh
   cited_by: [RQ-SRV-001]
 - id: ENV-002
-  claim: The host has rustc/cargo 1.85 or newer with clippy, rustfmt, cargo-llvm-cov and usable LLVM coverage binaries.
+  claim: The host has rustc/cargo 1.85 or newer with clippy, rustfmt, cargo-llvm-cov and executable LLVM coverage binaries (llvm-cov, llvm-profdata).
   kind: tool
   status: probe
   runs: auto

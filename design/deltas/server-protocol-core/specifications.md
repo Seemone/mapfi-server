@@ -5,7 +5,9 @@
 ## System context
 
 One self-contained binary is the v1 LAN probe endpoint (RQ-SRV-002, RQ-SRV-003,
-RQ-SRV-005). The frozen wire contract
+RQ-SRV-005). It is built on `tokio` with the `hyper` HTTP stack (`INTERFACE.md`
+§10 P-4 permits that family) and binds every interface on its configured port,
+so a phone on the same LAN reaches it (RQ-SRV-001). The frozen wire contract
 is `INTERFACE.md` v1.1.0 §3–§7, §10, §11 and §15 plus `SPEC.md` M1; this delta
 implements the HTTP core, config and selftest, leaving the mDNS responder, the
 Swift app, upload/TLS/auth, UDP probing and server-side storage to other work.
@@ -21,7 +23,7 @@ here rather than restated.
 | `src/config.rs` <!-- planned-artifact --> | path resolution, precedence, first-run identity | `dirs::config_dir` |
 | `src/protocol.rs` <!-- planned-artifact --> | wire structs, `parse_bytes`, `payload`, error-code mapping | none |
 | `src/service.rs` <!-- planned-artifact --> | `ProbeService` implementation and monotonic time source | `protocol::payload` |
-| `src/http.rs` <!-- planned-artifact --> | handlers, dispatch, download concurrency gate | `service::ProbeService` |
+| `src/http.rs` <!-- planned-artifact --> | handlers, dispatch, download concurrency gate, `Timeouts` carrier | `service::ProbeService`, `Timeouts` |
 | `src/cli.rs` <!-- planned-artifact --> | listener lifecycle, selftest orchestration, report building | `http::router`, `protocol` checks |
 
 Data flow: resolved config → service state → handler → response. The download
@@ -48,10 +50,15 @@ For the same requirement, `payload` advances a `u64` state by `state ^= state >>
 `N`, and resets state to [[F-SRV-seed]] per request ([[F-SRV-payload-reset]]).
 The app-side warm-up clamp is [[F-SRV-warmup-min]]–[[F-SRV-warmup-max]]; this
 server emits only [[F-SRV-warmup-bytes]]. The `http` gate admits at most
-[[F-SRV-max-downloads]] downloads and answers `503` beyond it (RQ-SRV-003);
-timeouts are configured from [[F-SRV-read-header-timeout]],
-[[F-SRV-keepalive-timeout]] and [[F-SRV-shutdown-drain]], with no test that
-sleeps to observe them.
+[[F-SRV-max-downloads]] downloads and answers `503` beyond it (RQ-SRV-003).
+`pub struct Timeouts` carries one `Duration` each for `read_header`, `keepalive`
+and `shutdown_drain`: its `Default` is built from
+[[F-SRV-read-header-timeout]], [[F-SRV-keepalive-timeout]] and
+[[F-SRV-shutdown-drain]] and is passed to the HTTP builder, and
+`T-timeouts-config` reads it, with no test that sleeps to observe them.
+`cli::serve` installs a `ctrlc` handler that stops accepting, drains in-flight
+requests for at most [[F-SRV-shutdown-drain]] and closes the listener
+(RQ-SRV-003), gated by `T-shutdown-signal`.
 
 ## Error and version mechanism
 
@@ -73,9 +80,15 @@ report and §15.4 an all-ok signal).
 | `protocol` | integer | the protocol version of [[F-SRV-protocol]] |
 | `ok` | boolean | true only when every `checks[].ok` is true |
 | `checks` | array | one entry per conformance check actually executed |
-| `checks[].name` | string | stable id: `hello.status`, `hello.headers`, `hello.fields`, `ping.status`, `ping.fields`, `download.status`, `download.headers`, `download.length`, `download.hash` |
+| `checks[].name` | string | stable id: `hello.status`, `hello.headers`, `hello.fields`, `ping.status`, `ping.fields`, `download.status`, `download.headers`, `download.length`, `download.hash`, `download.hash-1k` |
 | `checks[].ok` | boolean | result of that check |
 | `checks[].detail` | string | short observation on failure, empty on success |
+
+`download.hash` checks the default body ([[F-SRV-default-bytes]]) against
+[[F-SRV-golden-8m]] and `download.hash-1k` the minimum body
+([[F-SRV-min-bytes]]) against [[F-SRV-golden-1k]].
+`build_selftest_report` takes the expected digest table as a parameter, so a
+unit test can supply a wrong entry; the command passes the golden table.
 
 A failed check still prints the full object; the exit status is `0` exactly when
 `ok` is true (RQ-SRV-005).
@@ -94,6 +107,12 @@ uses sleep, wall-clock assertions or a real external service.
 
 - `mapfi-server` — binary produced by the crate.
 - `mapfi-server selftest` — CLI subcommand that prints the report (RQ-SRV-005).
+- `--config PATH`: sets the config-file path, overriding `$MAPFI_CONFIG` (RQ-SRV-001).
+- `--port N`: sets `port`, overriding `MAPFI_PORT` (RQ-SRV-001).
+- `--name TEXT`: sets `name`, overriding `MAPFI_NAME` (RQ-SRV-001).
+- `--server-id ID`: sets `server_id`, overriding `MAPFI_SERVER_ID` (RQ-SRV-001).
+- `--nic-mbps N`: sets `nic_mbps`, overriding `MAPFI_NIC_MBPS` (RQ-SRV-001).
+- Value form: every flag above accepts both a space-separated and an `=`-separated value (RQ-SRV-001).
 - `./Cargo.toml` <!-- planned-artifact --> — crate manifest with edition 2021 and
   rust-version 1.85; serves RQ-SRV-001 through RQ-SRV-005.
 - `./Cargo.lock` <!-- planned-artifact --> — committed lockfile for the locked
@@ -104,7 +123,7 @@ uses sleep, wall-clock assertions or a real external service.
   new source files.
 - `load_config`, `Config`, `parse_bytes`, `payload`, `HelloResponse`, `Limits`,
   `PingResponse`, `ErrorCode`, `ApiErrorBody`, `ErrorResponse`, `ProbeService`,
-  `build_selftest_report` — new public names.
+  `Timeouts`, `build_selftest_report` — new public names.
 
 ## Calls made on your behalf
 

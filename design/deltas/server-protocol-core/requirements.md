@@ -15,17 +15,30 @@ source of the wire literals below; no trunk requirement exists to modify.
   hardcoded path. Keys are `port` (default `[[F-SRV-default-port]]`; `0` requests
   an OS-assigned ephemeral port), `server_id`, `name` (default: sanitized
   hostname, config override wins) and `nic_mbps` (`0` omits the field from
-  `hello`). `server_id` is generated once on first run, persisted, and never
-  changed automatically; deleting the config creates a new identity. Precedence
-  is CLI flags → environment (`[[F-SRV-config-env]]`) → config file → defaults
-  {#F-SRV-config-precedence}. Neither the config file nor any log line contains
+  `hello`). `server_id` is generated once on first run as 32 lowercase hex
+  characters, persisted, and never changed automatically; deleting the config
+  creates a new identity. A supplied `server_id` that does not match
+  `^[0-9a-f]{32}$`, a `name` outside 1–63 characters or a `nic_mbps` outside
+  0–100000 is rejected, and a value any layer supplies that does not parse or
+  falls outside its key's range is a startup error: a typed error, one short
+  ASCII message on stderr and a non-zero exit, never a panic and never a silent
+  fallback to the default. Precedence is CLI flags → environment
+  (`[[F-SRV-config-env]]`) → config file → defaults
+  {#F-SRV-config-precedence}. `serve` accepts only the long options
+  `--config PATH`, `--port N`, `--name TEXT`, `--server-id ID` and
+  `--nic-mbps N`, each mapping onto those config keys in parse order.
+  `--help`/`-h` prints usage and exits `0`; a bare `mapfi-server` with no
+  subcommand prints usage and exits non-zero; `selftest` accepts only
+  `--config` and always listens on port `0`. `serve` binds every interface
+  (`0.0.0.0`) on the configured port and the selftest listener binds the same
+  way on port `0`. Neither the config file nor any log line contains
   client data, credentials or measurement results, and a download byte count is
   never logged together with a client identity {#F-SRV-no-client-data}.
+  - **Option behaviour**: a missing value is a usage error (non-zero exit, one short ASCII line on stderr); an empty value sets nothing; a space-separated and an `=`-separated value are both accepted; a repeated option: last wins; an unknown option is a usage error, exit non-zero; `--help` prints usage and exits `0`.
   - **Tags**: `config`, `data-safety`, `portability`
-  - **Falsifier**: a loader that regenerates `server_id` on every start passes a
-    "config exists" test but breaks identity stability, and one accepting a
-    client-data key passes precedence but breaks exclusion — ruled out by
-    `T-cfg-stable-id` and `T-cfg-no-client-data`.
+  - **Falsifier**: one that silently falls back to a default on an unparseable
+    value passes a "starts up" test but breaks boundary validation — ruled out
+    by `T-cfg-bad-value`.
 
 - **RQ-SRV-002** `GET /v1/hello` answers `200` with `Content-Type:
   [[F-SRV-content-type-json]]`, `Cache-Control: no-store`, a `Content-Length`
@@ -62,7 +75,10 @@ source of the wire literals below; no trunk requirement exists to modify.
   respectively. At most `[[F-SRV-max-downloads]]` downloads run concurrently
   (excess → `503 busy`); at least `[[F-SRV-max-client-conns]]` simultaneous
   connections from one client are supported at 1 probe/s/client without
-  throttling. Read-header, idle keep-alive and shutdown-drain timeouts are
+  throttling. SIGINT and SIGTERM (Ctrl+C on Windows via the `ctrlc` crate)
+  drain in-flight requests for at most [[F-SRV-shutdown-drain]] and then close
+  the listener; the mDNS-goodbye half of INTERFACE.md §10 P-8 waits on the
+  responder. Read-header, idle keep-alive and shutdown-drain timeouts are
   `[[F-SRV-read-header-timeout]]`, `[[F-SRV-keepalive-timeout]]` and
   `[[F-SRV-shutdown-drain]]` seconds respectively; no `N` is logged with a client
   identity.
@@ -94,7 +110,8 @@ source of the wire literals below; no trunk requirement exists to modify.
   ephemeral port (config port `0`; normal default `[[F-SRV-default-port]]`), calls
   its own `hello`, `ping` and `download` endpoints over that listener, checks
   status codes, headers, byte counts and the payload digests
-  `[[F-SRV-golden-1k]]`/`[[F-SRV-golden-8m]]`, and prints a JSON conformance
+  `[[F-SRV-golden-1k]]` (the minimum body) and `[[F-SRV-golden-8m]]` (the
+  default body), and prints a JSON conformance
   report to stdout. The report's top-level `ok` boolean is true only when every
   check passes, and the process exits `0` when `ok` is true and non-zero
   otherwise. The report schema is defined in `specifications.md`. The command

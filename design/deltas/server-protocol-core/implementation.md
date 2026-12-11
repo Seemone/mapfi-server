@@ -38,7 +38,8 @@ asserts behaviour this delta removes; the repository is greenfield
 
 | Round ID | File | Summary | Goal | Requirement IDs | Depends on |
 |---|---|---|---|---|---|
-| `ROUND-01` | — | — | Single-round full-lane design; no round document is needed | RQ-SRV-001, RQ-SRV-002, RQ-SRV-003, RQ-SRV-004, RQ-SRV-005 | none |
+| `ROUND-00` | `phases/round-00-toolchain.md` | `summaries/round-00-toolchain-summary.md` | Toolchain skeleton: edition 2021, MSRV 1.85, every gate green | none | none |
+| `ROUND-01` | — | — | Single-round full-lane design; no round document is needed | RQ-SRV-001, RQ-SRV-002, RQ-SRV-003, RQ-SRV-004, RQ-SRV-005 | ROUND-00 |
 
 ## Testing Plan
 
@@ -46,22 +47,27 @@ Behavioral, per the `rust-developer` testing-plan convention. This table is the
 only place the delta's tests are stated; other documents reference rows by id.
 
 - Test entry point: `cargo test --workspace --locked`; the CLI requirement is
-  exercised by invoking the real `mapfi-server` binary, not its inner function.
+  exercised by invoking the real `mapfi-server` binary, except the report-builder
+  failure path of `T-selftest-fail`, which is a unit test because no build-only
+  injection point exists.
 
 | Row | Requirement | Case | Assertion |
 |---|---|---|---|
 | T-cfg-path | RQ-SRV-001 | config path resolution | With `$MAPFI_CONFIG` set the loader reads that file; unset, it reads `[[F-SRV-config-path]]`. |
-| T-cfg-precedence | RQ-SRV-001 | same key set at all four layers | effective value follows `[[F-SRV-config-precedence]]`. |
-| T-cfg-stable-id | RQ-SRV-001 | restart, then delete config | `server_id` identical across restarts and a new distinct id after deletion. |
-| T-cfg-fields | RQ-SRV-001 | port 0, name override, `nic_mbps` 0 | port is a nonzero ephemeral port, hello `name` is the override, `nic_mbps` key is absent. |
+| T-cfg-precedence | RQ-SRV-001 | same key set at all four layers, driven by `--port`/`--name` | effective value follows `[[F-SRV-config-precedence]]`. |
+| T-cli-surface | RQ-SRV-001 | invoke the real binary: bare, `--help`, an unknown option, a missing value, `--port=0`, `--port 8080 --port=0` | `--help` prints usage and exits `0`; bare, the unknown option and the missing value exit non-zero with one short ASCII stderr line; `--port=0` yields an ephemeral port, and so does the repeated pair, whose last value wins. |
+| T-bind-addr | RQ-SRV-001 | `serve` on a fixed free port | `hello` answered at the host's non-loopback LAN address is 200, so the listener is not loopback-only. |
+| T-cfg-stable-id | RQ-SRV-001 | restart, then delete config | `server_id` identical across restarts, 32 lowercase hex characters, and a new distinct id after deletion. |
+| T-cfg-fields | RQ-SRV-001 | port 0, name override, `nic_mbps` 0 | port is a nonzero ephemeral port, hello `name` is the override, `nic_mbps` key is absent, `server_id` matches the pattern RQ-SRV-001 requires. |
+| T-cfg-bad-value | RQ-SRV-001 | `MAPFI_PORT=abc`, a TOML `port = -1`, a 64-character `name` | each exits non-zero with one short ASCII stderr line and no panic. |
 | T-cfg-mode | RQ-SRV-001 | first run creates config | new file mode is `[[F-SRV-config-mode]]` where the OS supports it. |
 | T-cfg-no-client-data | RQ-SRV-001 | inspect config and captured logs after a probe | no client or measurement fields; `[[F-SRV-no-client-data]]` holds. |
-| T-hello-fields | RQ-SRV-002 | `hello` with protocol header | 200; JSON fields and lexicographically sorted `[[F-SRV-capabilities]]` per `[[F-SRV-capabilities-sorted]]`; bounds from `[[F-SRV-min-bytes]]`, `[[F-SRV-max-bytes]]`, `[[F-SRV-default-bytes]]`, `[[F-SRV-warmup-bytes]]`. |
+| T-hello-fields | RQ-SRV-002 | `hello` with protocol header | 200 with `[[F-SRV-content-type-json]]`, `Cache-Control: no-store` and `[[F-SRV-header]]`; JSON fields and lexicographically sorted `[[F-SRV-capabilities]]` per `[[F-SRV-capabilities-sorted]]`; bounds from `[[F-SRV-min-bytes]]`, `[[F-SRV-max-bytes]]`, `[[F-SRV-default-bytes]]`, `[[F-SRV-warmup-bytes]]`. |
 | T-hello-content-length | RQ-SRV-002 | emitted hello body | `Content-Length` equals the actual emitted byte count. |
 | T-ping | RQ-SRV-002 | three sequential pings on one connection | all 200 with `ok: true`; `[[F-SRV-time-monotonic]]` holds. |
 | T-download-default | RQ-SRV-003 | download without `bytes` | 200, `Content-Length` `[[F-SRV-default-bytes]]`, digest `[[F-SRV-golden-8m]]`. |
 | T-download-exact | RQ-SRV-003 | `bytes=[[F-SRV-golden-small-n]]` | 200, exactly that many bytes, digest `[[F-SRV-golden-small]]`. |
-| T-download-clamp | RQ-SRV-003 | below-min and ten-digit above-max values | both 200 with lengths `[[F-SRV-min-bytes]]` and `[[F-SRV-max-bytes]]`; `[[F-SRV-clamp-not-reject]]` holds. |
+| T-download-clamp | RQ-SRV-003 | below-min and ten-digit above-max values | both 200 with lengths `[[F-SRV-min-bytes]]` and `[[F-SRV-max-bytes]]`, the clamped minimum body's SHA-256 is `[[F-SRV-golden-1k]]`, `[[F-SRV-clamp-not-reject]]` holds. |
 | T-download-reject | RQ-SRV-003 | regex mismatch and `u64` overflow values | 400 with error envelope; no clamp. |
 | T-download-dup | RQ-SRV-003 | duplicate `bytes` | 400 `bad_request`. |
 | T-parse-order | RQ-SRV-003 | all parsing steps triggered in one sequence | left-to-right order of `parse_bytes` in `specifications.md#wire-mechanism` holds, with each step's outcome matching its own row. |
@@ -71,10 +77,12 @@ only place the delta's tests are stated; other documents reference rows by id.
 | T-download-no-logging | RQ-SRV-003 | captured logs during a download | no byte count paired with a client identity. |
 | T-timeouts-config | RQ-SRV-003 | configured timeout values | equal `[[F-SRV-read-header-timeout]]`, `[[F-SRV-keepalive-timeout]]`, `[[F-SRV-shutdown-drain]]` seconds; the test does not sleep. |
 | T-keepalive | RQ-SRV-003 | hello, pings and download on one connection | one connection is reused for the whole sequence. |
+| T-client-conns | RQ-SRV-003 | two simultaneous connections from one client, 3 pings + 1 download per second on each | every response is 200 and neither connection is refused, closed or throttled. |
+| T-shutdown-signal | RQ-SRV-003 | SIGINT to a running `serve` during a download | the process exits `0`, the in-flight response finishes or its connection closes, and the port accepts no new connection. |
 | T-error-envelope | RQ-SRV-004 | each non-2xx class | envelope with the status/code pairs of RQ-SRV-004; `[[F-SRV-error-message]]` holds. |
 | T-error-message | RQ-SRV-004 | forced 400 and 500 | message short ASCII with no path, IP or client data. |
 | T-error-echo | RQ-SRV-004 | every error response | `[[F-SRV-header]]` echoed; `[[F-SRV-version-echo]]` holds. |
 | T-method-path | RQ-SRV-004 | unknown path, trailing slash, wrong method, HEAD | 404, 404, `[[F-SRV-status-method-not-allowed]]` with `Allow: GET`, headers-only. |
-| T-selftest-json | RQ-SRV-005 | run `mapfi-server selftest` | JSON matching `specifications.md#selftest-json-report`, `ok: true`, exit 0, checks including `[[F-SRV-golden-1k]]` executed. |
-| T-selftest-fail | RQ-SRV-005 | inject a wrong payload digest | report `ok: false`, exit non-zero. |
-| T-gates | RQ-SRV-005 | run the `rust-developer` gate set | all `phases/round-00-toolchain.md` gates green with the coverage floors of constraint C2. |
+| T-selftest-json | RQ-SRV-005 | run `mapfi-server selftest` | JSON matching `specifications.md#selftest-json-report`, `ok: true`, exit 0, `download.hash` matching `[[F-SRV-golden-8m]]` and `download.hash-1k` matching `[[F-SRV-golden-1k]]` executed. |
+| T-selftest-fail | RQ-SRV-005 | unit test: `build_selftest_report` given one wrong expected digest | report `ok: false`; the exit status is `0` exactly when `ok` is true, so a failing report exits non-zero. |
+| T-gates | RQ-SRV-005 | run the `rust-developer` gate set | all `phases/round-00-toolchain.md` gates green, including the per-file coverage gate, with the floors of constraint C2. |

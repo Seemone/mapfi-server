@@ -23,6 +23,7 @@
 | type-check | `cargo check --workspace --all-targets --all-features --locked` | green |
 | test-baseline | `timeout 300s cargo test --workspace --locked --quiet` | green |
 | test | `timeout 300s cargo llvm-cov --workspace --locked --json --output-path coverage.json --fail-under-lines 80` | green |
+| coverage-per-file | `python3 -c "import json,sys;d=json.load(open('coverage.json'));p=lambda l:(float(l.get('percent') or 100.0*l.get('covered',0)/l['count']) if l.get('count',0) else None);sys.exit(1 if [f for s in d['data'] for f in s['files'] if p(f['summary']['lines']) is not None and p(f['summary']['lines'])<70] else 0)"` | green |
 
 ## Round File Layout
 

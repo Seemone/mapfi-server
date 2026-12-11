@@ -14,14 +14,14 @@ requirement carries any route <!-- env: ENV-001 -->.
 | O1.3 | `bytes` parsing paths | INTERFACE.md §4.3 steps 1–6 | absent → default; duplicate → 400; regex/overflow → 400; clamp; other query keys ignored | RQ-SRV-003 | T-download-default, T-download-clamp, T-download-reject, T-download-dup |
 | O1.4 | Download response byte rules | INTERFACE.md §4.3, §4.3.1 | exactly N body bytes, `Content-Length: N`, octet-stream, no encoding or chunking | RQ-SRV-003 | T-download-exact, T-download-headers |
 | O1.5 | Method and path dispatch | INTERFACE.md §3.1 | unknown path and trailing slash → 404; wrong method → 405 with `Allow: GET`; `HEAD` headers-only | RQ-SRV-004 | T-method-path |
-| O1.6 | Keep-alive and connection caps | INTERFACE.md §3 | one persistent connection; 2 client connections; 4 concurrent downloads, 5th → 503 | RQ-SRV-003 | T-keepalive, T-download-caps |
+| O1.6 | Keep-alive and connection caps | INTERFACE.md §3 | one persistent connection; 2 client connections; 4 concurrent downloads, 5th → 503 | RQ-SRV-003 | T-keepalive, T-download-caps, T-client-conns |
 
 ## O2
 
 | route id | route | source | must | carried_by | gated_by |
 |---|---|---|---|---|---|
 | O2.1 | Config path resolution | INTERFACE.md §11, P-5 | `$MAPFI_CONFIG` else `dirs::config_dir()/mapfi/config.toml`; no hardcoded path | RQ-SRV-001 | T-cfg-path |
-| O2.2 | Precedence chain | INTERFACE.md §11 | CLI flags > environment > config file > defaults for every key | RQ-SRV-001 | T-cfg-precedence |
+| O2.2 | Precedence chain | INTERFACE.md §11 | CLI flags (`--config`, `--port`, `--name`, `--server-id`, `--nic-mbps`, in space- or `=`-separated form) > environment > config file > defaults for every key | RQ-SRV-001 | T-cfg-precedence, T-cli-surface |
 | O2.3 | Stable identity lifecycle | INTERFACE.md §11, P-7 | generated once, persisted, never auto-changed; deleting config creates a new identity | RQ-SRV-001 | T-cfg-stable-id |
 | O2.4 | Remaining config keys | INTERFACE.md §11, §4.1 | port 0 → ephemeral; `name` override wins; `nic_mbps` 0 omits the hello field | RQ-SRV-001 | T-cfg-fields |
 | O2.5 | Client-data exclusion | INTERFACE.md §11, §4.3, intent C3 | config and logs carry no client or measurement data; N never logged with an identity | RQ-SRV-001 | T-cfg-no-client-data |
@@ -68,7 +68,7 @@ requirement carries any route <!-- env: ENV-001 -->.
 
 | route id | route | source | must | carried_by | gated_by |
 |---|---|---|---|---|---|
-| C1.1 | Portable implementation | INTERFACE.md §10 P-1–P-12 | directories-based config path, in-process HTTP, no OS utility, daemon, hardcoded path or privileged install | RQ-SRV-001 | T-cfg-path |
+| C1.1 | Portable implementation | INTERFACE.md §10 P-1–P-12 | directories-based config path, in-process HTTP, no OS utility, daemon, hardcoded path or privileged install; P-8 clean shutdown drains up to 2 s and closes the listener | RQ-SRV-001 | T-cfg-path, T-shutdown-signal |
 | C1.2 | Wire scope limited to three GETs | INTERFACE.md §3–§7 | upload, TLS, auth and UDP probing stay deferred | RQ-SRV-004 | T-method-path |
 
 ## C2

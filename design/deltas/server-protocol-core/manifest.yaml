@@ -2,8 +2,283 @@ id: server-protocol-core
 title: v1 HTTP protocol core, config and selftest
 priority: high
 lane: full
-maturity: draft
-baseline: 64f5aa04a18c703f04e60cf344db2cf5531a11b0
+maturity: golden
+review:
+  rounds: 3
+  lane: full
+  verdict: golden-ready
+  date: '2026-12-11'
+  timing:
+    total_elapsed_s: 7388.4
+    total_tokens: 17839409
+    rounds:
+    - n: 1
+      kind: opening
+      elapsed_s: 605.6
+      tokens: null
+      tokens_source: opencode-db
+      subagent_tokens:
+        cache_creation: 0
+        cache_read: 1289856
+        cost: 0.0
+        dispatches: 3
+        input: 334230
+        labels:
+        - Round 1 coverage audit
+        - Round 1 intent review
+        - Round 1 opening review
+        measured: 3
+        messages: 0
+        models:
+        - smartrouter/deepseek-v4.1-flash#default
+        - smartrouter/hy4-flash#default
+        output: 110419
+        partial: 0
+        total: 1734505
+        unpriceable: {}
+      main_tokens:
+        cache_creation: 0
+        cache_read: 403456
+        cost: 0.0
+        input: 8343
+        messages: 5
+        models:
+        - smartrouter/hy4-flash
+        output: 2614
+        reasoning: 2196
+        total: 414413
+      findings: 16
+      blockers: 7
+      introduced_by_fix: 0
+      subagents: []
+    - n: 2
+      kind: verify-wave
+      elapsed_s: 298.5
+      tokens: null
+      tokens_source: opencode-db
+      subagent_tokens:
+        cache_creation: 0
+        cache_read: 10502144
+        cost: 0.0
+        dispatches: 3
+        input: 346474
+        labels:
+        - Audit design corpus coverage
+        - Fix round-1 gate findings
+        - Verify round-1 fixes
+        measured: 3
+        messages: 0
+        models:
+        - smartrouter/deepseek-v4.1-flash#low
+        - smartrouter/hy4-flash#default
+        output: 93351
+        partial: 0
+        total: 10941969
+        unpriceable: {}
+      main_tokens:
+        cache_creation: 0
+        cache_read: 1532928
+        cost: 0.0
+        input: 190741
+        messages: 26
+        models:
+        - smartrouter/hy4-flash
+        output: 16462
+        reasoning: 13529
+        total: 1740131
+      findings: 9
+      blockers: 2
+      introduced_by_fix: 3
+      subagents: []
+    - n: 3
+      kind: fix-verification-final
+      elapsed_s: 245.8
+      tokens: null
+      tokens_source: opencode-db
+      subagent_tokens:
+        cache_creation: 0
+        cache_read: 2000768
+        cost: 0.0
+        dispatches: 2
+        input: 160529
+        labels:
+        - Confirm round-2 fixes
+        - Fix round-2 findings
+        measured: 2
+        messages: 0
+        models:
+        - smartrouter/deepseek-v4.1-flash#low
+        output: 31974
+        partial: 0
+        total: 2193271
+        unpriceable: {}
+      main_tokens:
+        cache_creation: 0
+        cache_read: 795136
+        cost: 0.0
+        input: 18938
+        messages: 9
+        models:
+        - smartrouter/hy4-flash
+        output: 1046
+        reasoning: 302
+        total: 815120
+      findings: 1
+      blockers: 0
+      introduced_by_fix: 0
+      subagents: []
+  grant_rounds: 3
+  resolutions:
+    R1-1:
+      outcome: fixed
+      reason: RQ-SRV-001 now names the five serve options, their value forms and the six option behaviours
+        (one Option-behaviour line), plus bare invocation, --help and exit codes; T-cli-surface added
+        and O2.2/list cells follow.
+      round: 1
+    R1-10:
+      outcome: fixed
+      reason: Narrowed ENV-002 to 'the LLVM binaries exist and are executable' (the probe cannot show
+        usability without a coverage run); the round-00 coverage gate is what proves usability.
+      round: 1
+    R1-11:
+      outcome: fixed
+      reason: RQ-SRV-003 now requires SIGINT/SIGTERM to drain in-flight requests for up to F-SRV-shutdown-drain
+        and close the listener via ctrlc, the mechanism is in wire-mechanism, C1.1 names P-8 and the new
+        T-shutdown-signal gates it.
+      round: 1
+    R1-12:
+      outcome: fixed
+      reason: 'RQ-SRV-001 now decides unparseable and out-of-range values at every layer: typed error,
+        one short ASCII stderr line, non-zero exit, never panic or a silent default; T-cfg-bad-value gates
+        it.'
+      round: 1
+    R1-13:
+      outcome: fixed
+      reason: "System context now records the HTTP runtime (tokio + hyper, permitted by INTERFACE.md \xA7\
+        10 P-4) so the stack is a design decision, not a silent implementer choice."
+      round: 1
+    R1-2:
+      outcome: fixed
+      reason: RQ-SRV-001 states serve binds every interface on the configured port and the selftest listener
+        the same on port 0; T-bind-addr connects over the host's non-loopback address; system context
+        cites the bind.
+      round: 1
+    R1-3:
+      outcome: fixed
+      reason: RQ-SRV-001 pins server_id to 32 lowercase hex, name 1-63 and nic_mbps 0-100000; T-cfg-fields
+        and T-cfg-stable-id assert the id pattern and T-cfg-bad-value the bound rejections.
+      round: 1
+    R1-4:
+      outcome: fixed
+      reason: Added the coverage-per-file gate to the round-00 gate table and named it in T-gates, enforcing
+        the 70% per-file floor of constraint C2.
+      round: 1
+    R1-5:
+      outcome: fixed
+      reason: T-hello-fields now asserts the 200 hello's Content-Type, Cache-Control and X-Mapfi-Protocol,
+        so a dropped header turns a row red; O1.1 already says 'the four headers' and still holds.
+      round: 1
+    R1-6:
+      outcome: fixed
+      reason: build_selftest_report is specified to take the expected digest table as a parameter and
+        T-selftest-fail becomes a unit test with one wrong digest, so the row is failable without an injection
+        flag.
+      round: 1
+    R1-7:
+      outcome: fixed
+      reason: Named the Timeouts carrier (one Duration each for read_header/keepalive/shutdown_drain,
+        Default from the three facts) in wire-mechanism (with T-timeouts-config reading it) and in the
+        New surface list, so the timeout carrier is a stated symbol, not literals.
+      round: 1
+    R1-8:
+      outcome: fixed
+      reason: RQ-SRV-005 and the report schema now say which N each digest check uses (download.hash   default
+        body, download.hash-1k   minimum body) and T-selftest-json asserts both digests.
+      round: 1
+    R1-9:
+      outcome: fixed
+      reason: Added the ROUND-00 row (phase and summary files, no requirements) so the toolchain round
+        the Resolved Document Set lists is reachable, and set ROUND-01 to depend on it.
+      round: 1
+    R1A-1:
+      outcome: fixed
+      reason: 'Same fix as R1-1 from the audit: the flag set named in RQ-SRV-001, O2.2, T-cfg-precedence
+        (driven by --port/--name) and the module-layout entry now agree on it.'
+      round: 1
+    R1A-2:
+      outcome: fixed
+      reason: Added T-client-conns (two simultaneous connections from one client under the 1 probe/s load,
+        neither refused or throttled) and added it to O1.6's gated_by, so F-SRV-max-client-conns is gated.
+      round: 1
+    R1A-3:
+      outcome: fixed
+      reason: T-download-clamp now asserts the clamped 1024-byte body's SHA-256 equals F-SRV-golden-1k,
+        gating RQ-SRV-003's third digest at the endpoint.
+      round: 1
+    R2-1:
+      outcome: fixed
+      reason: RQ-SRV-001 Option behaviour now makes a missing value a usage error (non-zero exit, one
+        short ASCII line on stderr), and T-cli-surface is rewritten to gate the whole rule in one invocation,
+        including the repeated-option last-wins case; matches the row's non-zero list.
+      round: 2
+    R2-2:
+      outcome: fixed
+      reason: 'coverage-per-file gate now carries the rule''s own semantics: files with zero measurable
+        lines are skipped and percent falls back to 100*covered/count.'
+      round: 2
+    R2-3:
+      known_clarification: true
+      outcome: deferred
+      reason: 'known clarification: from round 2 only blockers go to the fixer, so it is recorded, not
+        fixed'
+      round: 2
+    R2-4:
+      outcome: fixed
+      reason: Dropped the bogus `--opt` option from the spec surface bullet, RQ-SRV-001's option wording,
+        the manifest surface ledger and intent-routes O2.2; the value-form promise is kept with no option
+        name, gated by T-cli-surface.
+      round: 2
+    R2A-1:
+      known_clarification: true
+      outcome: deferred
+      reason: 'known clarification: from round 2 only blockers go to the fixer, so it is recorded, not
+        fixed'
+      round: 2
+    R2A-2:
+      known_clarification: true
+      outcome: deferred
+      reason: 'known clarification: from round 2 only blockers go to the fixer, so it is recorded, not
+        fixed'
+      round: 2
+    R2A-3:
+      known_clarification: true
+      outcome: deferred
+      reason: 'known clarification: from round 2 only blockers go to the fixer, so it is recorded, not
+        fixed'
+      round: 2
+    R2A-4:
+      known_clarification: true
+      outcome: deferred
+      reason: 'known clarification: from round 2 only blockers go to the fixer, so it is recorded, not
+        fixed'
+      round: 2
+    R2A-5:
+      known_clarification: true
+      outcome: deferred
+      reason: 'known clarification: from round 2 only blockers go to the fixer, so it is recorded, not
+        fixed'
+      round: 2
+    R3-1:
+      known_clarification: true
+      outcome: deferred
+      reason: 'known clarification: from round 2 only blockers go to the fixer, so it is recorded, not
+        fixed'
+      round: 3
+  dev_rules_sha:
+    rust-developer.md: 0f4aa4092f6165c0
+  parents_sha: {}
+  sha: ffe8d7ece8c8f7c5
+baseline: e97479402331483c22834da4a2fae8c18eb3e18c
 footprint:
   assumes: []
   changes:
@@ -38,6 +313,12 @@ surface:
 - serve
 - selftest
 - build_selftest_report
+- Timeouts
+- --config
+- --port
+- --name
+- --server-id
+- --nic-mbps
 dev_rules:
 - rust-developer
 project_standards: []
