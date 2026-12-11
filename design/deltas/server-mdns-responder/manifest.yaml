@@ -2,18 +2,32 @@ id: server-mdns-responder
 title: In-process pure-Rust mDNS responder
 priority: high
 lane: full
-maturity: intent
+maturity: draft
 baseline: 64f5aa04a18c703f04e60cf344db2cf5531a11b0
 footprint:
-  assumes: [RQ-SRV-001]
+  assumes:
+  - RQ-SRV-001
   changes:
-    - id: RQ-SRV-010
-      op: add
-    - id: RQ-SRV-011
-      op: add
-    - id: RQ-SRV-012
-      op: add
-dev_rules: [rust-developer]
+  - id: RQ-SRV-010
+    op: add
+  - id: RQ-SRV-011
+    op: add
+  - id: RQ-SRV-012
+    op: add
+surface:
+- src/discovery.rs
+- src/discovery/records.rs
+- src/discovery/net.rs
+- build_txt
+- build_records
+- eligible_addresses
+- bind_multicast
+- eligible_interfaces
+- degraded_status
+- run_responder
+- discovery
+dev_rules:
+- rust-developer
 project_standards: []
 pins:
   harness: opencode
@@ -30,3 +44,10 @@ facts: v1
 stacked_on: roadmap:server-m1
 premises: required
 greenfield: true
+authoring:
+  mode: fresh
+  question_rounds: 0
+  dispatch:
+    verified: true
+    model: smartrouter/hy4-flash
+    label: Author mdns responder delta
