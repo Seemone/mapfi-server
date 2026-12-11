@@ -10,7 +10,116 @@
   "lines": 198,
   "members": 3
  },
- "confirm": {},
+ "confirm": {
+  "left_open": [],
+  "needs_reopen": [],
+  "started": "2026-12-11T13:41:31+01:00",
+  "steps": [
+   {
+    "cls": 1,
+    "id": 1,
+    "kind": "write",
+    "member": "server-protocol-core",
+    "path": ".worktrees/server-protocol-core/design/deltas/server-protocol-core/intent.md",
+    "sha_after": "e8e132266704dad1f3e287b9e60ce1fbcc1dfc781658a1d4c330582ac172ea13",
+    "sha_before": "c73d7b79d3181589f3cce92a49d9a489944071e5148ae0a10a06248b85bcaac6",
+    "sha_new": "e8e132266704dad1f3e287b9e60ce1fbcc1dfc781658a1d4c330582ac172ea13",
+    "status": "done"
+   },
+   {
+    "argv": [
+     "/opt/homebrew/opt/python@3.14/bin/python3.14",
+     "~/.agents/skills/product-architect/scripts/intent.py",
+     "reconfirm",
+     ".worktrees/server-protocol-core/design",
+     "server-protocol-core"
+    ],
+    "cls": 1,
+    "id": 2,
+    "kind": "reconfirm",
+    "member": "server-protocol-core",
+    "status": "pending"
+   },
+   {
+    "cls": 1,
+    "delta_dir": ".worktrees/server-protocol-core/design/deltas/server-protocol-core",
+    "id": 3,
+    "kind": "commit",
+    "member": "server-protocol-core",
+    "status": "pending",
+    "subject": "design(server-protocol-core): intent revised by the roadmap coherence review of server-m1"
+   },
+   {
+    "cls": 1,
+    "id": 4,
+    "kind": "write",
+    "member": "server-conformance-matrix",
+    "path": ".worktrees/server-conformance-matrix/design/deltas/server-conformance-matrix/intent.md",
+    "sha_before": "5bf31760f529fce8a9825299bebafa708560ffd08f43d5cd614b2865ec9210d0",
+    "sha_new": "538488584ecb19478e460fa27388b0e9b8244541869beac5f63df09415697162",
+    "status": "pending"
+   },
+   {
+    "argv": [
+     "/opt/homebrew/opt/python@3.14/bin/python3.14",
+     "~/.agents/skills/product-architect/scripts/intent.py",
+     "reconfirm",
+     ".worktrees/server-conformance-matrix/design",
+     "server-conformance-matrix"
+    ],
+    "cls": 1,
+    "id": 5,
+    "kind": "reconfirm",
+    "member": "server-conformance-matrix",
+    "status": "pending"
+   },
+   {
+    "cls": 1,
+    "delta_dir": ".worktrees/server-conformance-matrix/design/deltas/server-conformance-matrix",
+    "id": 6,
+    "kind": "commit",
+    "member": "server-conformance-matrix",
+    "status": "pending",
+    "subject": "design(server-conformance-matrix): intent revised by the roadmap coherence review of server-m1"
+   },
+   {
+    "cls": null,
+    "id": 7,
+    "kind": "plan",
+    "member": null,
+    "rows": [
+     {
+      "after": [],
+      "serves": [
+       "RO-1"
+      ],
+      "slug": "server-protocol-core"
+     },
+     {
+      "after": [
+       "server-protocol-core"
+      ],
+      "serves": [
+       "RO-2"
+      ],
+      "slug": "server-mdns-responder"
+     },
+     {
+      "after": [
+       "server-protocol-core",
+       "server-mdns-responder"
+      ],
+      "serves": [
+       "RO-3"
+      ],
+      "slug": "server-conformance-matrix"
+     }
+    ],
+    "status": "pending"
+   }
+  ],
+  "why": "yes and yes"
+ },
  "confirmed": null,
  "dismissed": {},
  "history": [
@@ -637,7 +746,7 @@
  ],
  "rulings": {
   "RL-001": {
-   "confirmed_at": null,
+   "confirmed_at": "2026-12-11T13:41:31+01:00",
    "from_problem": "P-r1-03",
    "left_to": "server-conformance-matrix",
    "legacy": false,
@@ -645,13 +754,13 @@
     "server-protocol-core",
     "server-conformance-matrix"
    ],
-   "provisional": true,
+   "provisional": false,
    "question": "Does server-conformance-matrix reuse the payload golden-vector fixtures server-protocol-core writes for RO-1 and add only the canonical hello/error JSON goldens and the cross-OS execution, or does it own and maintain a separate payload fixture set?",
    "round": 1,
-   "why": null
+   "why": "yes and yes"
   },
   "RL-002": {
-   "confirmed_at": null,
+   "confirmed_at": "2026-12-11T13:41:31+01:00",
    "from_problem": "P-r1-04",
    "left_to": "server-mdns-responder",
    "legacy": false,
@@ -659,10 +768,10 @@
     "server-mdns-responder",
     "server-protocol-core"
    ],
-   "provisional": true,
+   "provisional": false,
    "question": "How does server-mdns-responder add the degraded-discovery state to the `mapfi-server selftest` report that server-protocol-core owns?",
    "round": 1,
-   "why": null
+   "why": "yes and yes"
   }
  },
  "size_flagged": [],
