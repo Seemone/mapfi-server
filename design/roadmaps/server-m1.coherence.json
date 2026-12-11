@@ -78,11 +78,12 @@
    },
    {
     "cls": 1,
+    "commit": "6e5eb32",
     "delta_dir": ".worktrees/server-conformance-matrix/design/deltas/server-conformance-matrix",
     "id": 6,
     "kind": "commit",
     "member": "server-conformance-matrix",
-    "status": "pending",
+    "status": "done",
     "subject": "design(server-conformance-matrix): intent revised by the roadmap coherence review of server-m1"
    },
    {
@@ -118,12 +119,29 @@
       "slug": "server-conformance-matrix"
      }
     ],
-    "status": "pending"
+    "status": "done"
    }
   ],
   "why": "yes and yes"
  },
- "confirmed": null,
+ "confirmed": {
+  "at": "2026-12-11T13:42:18+01:00",
+  "auto": false,
+  "final_content_sha": "6851592a82c4ee4ec7c7d273dfb1a52d8102d4cf199fdd8bc31b84be7bb5fca8",
+  "members": [
+   {
+    "class": 1,
+    "cost": "none",
+    "slug": "server-protocol-core"
+   },
+   {
+    "class": 1,
+    "cost": "none",
+    "slug": "server-conformance-matrix"
+   }
+  ],
+  "why": "yes and yes"
+ },
  "dismissed": {},
  "history": [
   {
@@ -779,7 +797,7 @@
  },
  "size_flagged": [],
  "stalled_rounds": 0,
- "state": "stopped",
+ "state": "confirmed",
  "trend": [
   {
    "applied": 2,
