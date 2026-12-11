@@ -1,2 +1,2 @@
-# probe ENV-001 · 2026-12-11T13:38:02Z · exit 0 · runs auto
+# probe ENV-001 · 2026-12-11T13:42:08Z · exit 0 · runs auto · sha 5a2b6f477fdd
 baseline greenfield: no Cargo.toml, no src/, no tests/; tracked .rs files=0

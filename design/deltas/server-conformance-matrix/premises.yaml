@@ -19,3 +19,5 @@
   why_unprobeable: depends on hosted CI runners, a Windows desktop session and kernel or network state that this host cannot create
   if_wrong: the CI matrix and the first-run guide are revised against the failing target
   cited_by: [RQ-SRV-021, RQ-SRV-022]
+  approved_by: auto
+  approval: {reason: "assumed automatically by the gate; the product manager or engineer may reject it before apply", date: 2026-12-11}
