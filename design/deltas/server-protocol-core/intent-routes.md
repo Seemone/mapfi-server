@@ -2,8 +2,9 @@
 
 Route ids are `<item>.<k>`. Sources are the frozen contract (`INTERFACE.md` v1.1.0,
 `SPEC.md` M1) or the intent. `carried_by` names a requirement of this delta;
-`gated_by` names a row of `implementation.md`'s Testing Plan. Greenfield: no trunk
-requirement carries any route <!-- env: ENV-001 -->.
+`gated_by` names a row of `implementation.md`'s Testing Plan. No prior server
+implementation exists, so no trunk requirement carries any route
+<!-- env: ENV-001 -->.
 
 ## O1
 
@@ -11,9 +12,9 @@ requirement carries any route <!-- env: ENV-001 -->.
 |---|---|---|---|---|---|
 | O1.1 | `GET /v1/hello` response surface | INTERFACE.md §4.1, §15.2 | 200 with the four headers, sorted capabilities, exact limits, persisted `server_id`, `nic_mbps` omitted at 0 | RQ-SRV-002 | T-hello-fields, T-hello-content-length |
 | O1.2 | `GET /v1/ping` response | INTERFACE.md §4.2, §6.1 | 200 with `ok: true`, non-decreasing `server_time_ms`, no deliberate delay | RQ-SRV-002 | T-ping |
-| O1.3 | `bytes` parsing paths | INTERFACE.md §4.3 steps 1–6 | absent → default; duplicate → 400; regex/overflow → 400; clamp; other query keys ignored | RQ-SRV-003 | T-download-default, T-download-clamp, T-download-reject, T-download-dup |
+| O1.3 | `bytes` parsing paths | INTERFACE.md §4.3 steps 1–6 | absent → default; duplicate → 400; regex mismatch → 400; clamp; other query keys ignored | RQ-SRV-003 | T-download-default, T-download-clamp, T-download-reject, T-download-dup |
 | O1.4 | Download response byte rules | INTERFACE.md §4.3, §4.3.1 | exactly N body bytes, `Content-Length: N`, octet-stream, no encoding or chunking | RQ-SRV-003 | T-download-exact, T-download-headers |
-| O1.5 | Method and path dispatch | INTERFACE.md §3.1 | unknown path and trailing slash → 404; wrong method → 405 with `Allow: GET`; `HEAD` headers-only | RQ-SRV-004 | T-method-path |
+| O1.5 | Method and path dispatch | INTERFACE.md §3.1 | unknown path and trailing slash → 404; wrong method other than `HEAD` → 405 with `Allow: GET`; `HEAD` → 200 with GET headers, no body | RQ-SRV-004 | T-method-path, T-head |
 | O1.6 | Keep-alive and connection caps | INTERFACE.md §3 | one persistent connection; 2 client connections; 4 concurrent downloads, 5th → 503 | RQ-SRV-003 | T-keepalive, T-download-caps, T-client-conns |
 
 ## O2
@@ -33,7 +34,7 @@ requirement carries any route <!-- env: ENV-001 -->.
 |---|---|---|---|---|---|
 | O3.1 | Payload stream and golden vectors | INTERFACE.md §4.3.1, §15.1 | seed/multiplier/little-endian/64-bit wrap, reseeded per request, truncated to N; three golden digests | RQ-SRV-003 | T-download-exact, T-download-reset |
 | O3.2 | Clamp rather than reject | INTERFACE.md §4.3 step 5 | in-regex decimal values below min or above max clamp to the bound | RQ-SRV-003 | T-download-clamp |
-| O3.3 | Malformed `bytes` rejection | INTERFACE.md §4.3 steps 2–4 | regex mismatch, `u64` overflow and duplicate `bytes` → 400 | RQ-SRV-003 | T-download-reject, T-download-dup |
+| O3.3 | Malformed `bytes` rejection | INTERFACE.md §4.3 steps 2–4 | regex mismatch and duplicate `bytes` → 400 | RQ-SRV-003 | T-download-reject, T-download-dup |
 | O3.4 | Error envelope on every non-2xx | INTERFACE.md §5 | 400/404/405/426/500/503 all use the envelope; message short ASCII, no path/IP/client data | RQ-SRV-004 | T-error-envelope, T-error-message |
 | O3.5 | Version echo on every response | INTERFACE.md §3, §7 | `X-Mapfi-Protocol: 1` echoed on success and on every error | RQ-SRV-004 | T-error-echo |
 
@@ -44,7 +45,7 @@ requirement carries any route <!-- env: ENV-001 -->.
 | O4.1 | Ephemeral listener and endpoint exercise | INTERFACE.md §10 | port 0 listener; selftest calls its own hello, ping and download over it | RQ-SRV-005 | T-selftest-json |
 | O4.2 | Conformance verification | INTERFACE.md §10, §15.1 | checks status codes, headers, byte counts and payload hash | RQ-SRV-005 | T-selftest-json |
 | O4.3 | JSON report and exit status | INTERFACE.md §10, §15.4 | prints JSON with a top-level ok flag; exit 0 only when all checks pass | RQ-SRV-005 | T-selftest-json, T-selftest-fail |
-| O4.4 | TXT construction without a socket | INTERFACE.md §10 | EXCLUDED: mDNS discovery is out of scope and TXT construction is owned by the sibling `server-mdns-responder` delta | - | - |
+| O4.4 | TXT construction without a socket | INTERFACE.md §10 | EXCLUDED: mDNS discovery is out of scope in the intent and TXT construction is owned by the sibling `server-mdns-responder` delta; no requirement or row is owed | - | - |
 
 ## D1
 
