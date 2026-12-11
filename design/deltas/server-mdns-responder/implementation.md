@@ -28,8 +28,9 @@
 | `Cargo.lock` <!-- external-ref --> (planned-modified) | locked resolution regenerated once for those additions, before the `--locked` gates | — | `cargo --locked` |
 | `tests/selftest_discovery.rs` <!-- planned-artifact --> | black-box selftest checks invoking the real binary | — | `cargo test --test selftest_discovery` |
 
-The only existing test file <!-- verify: find tests -type f 2>/dev/null | wc -l == 1 --> is `tests/conformance.rs`, which exercises `server-protocol-core`
-and asserts nothing this delta removes. The added `discovery` and `txt` entries
+The trunk's own test file <!-- verify: find tests -type f 2>/dev/null | wc -l == 2 --> is `tests/conformance.rs`, which exercises `server-protocol-core`
+and asserts nothing this delta removes; this delta adds `tests/selftest_discovery.rs`.
+The added `discovery` and `txt` entries
 make the selftest report grow from ten to twelve `name`/`ok`/`detail` objects, so
 the three exact-set assertions in
 `src/cli.rs`'s `#[cfg(test)] mod tests` — the length checks that expect 10 and
@@ -38,10 +39,14 @@ updated in
 the same change, in scope for this delta: the entries are appended after
 `download.hash-1k`, keeping the original ten names and their order, and
 `T-selftest-txt` fails if an old entry is renamed or reordered.
-The new test binary holds only `T-selftest-active` and `T-selftest-txt`; both
-bind [[F-SMR-mdns-port]] with reuse and hold no exclusive port, and
-`T-selftest-degraded` is an in-process unit test of the report, so cargo's
-parallel threads cannot interfere and no `--test-threads=1` or mutex is needed.
+The new test binary holds `T-selftest-active`, `T-selftest-txt` and
+`T-responder-lifecycle`; the first two bind [[F-SMR-mdns-port]] with reuse and
+hold no exclusive port, and the third's observer joins the group from a reuse
+bind too. The third is there because only an integration test can read
+`CARGO_BIN_EXE_mapfi-server`, spawn `serve` and signal it with SIGINT to observe
+the announcement and the goodbye. `T-selftest-degraded` is an in-process unit
+test of the report, so cargo's parallel threads cannot interfere and no
+`--test-threads=1` or mutex is needed.
 
 ## Implementation Rounds
 

@@ -3,6 +3,10 @@ title: In-process pure-Rust mDNS responder
 priority: high
 lane: full
 maturity: applying
+repair:
+- date: '2026-12-11'
+  sha: afbbde339a3b905f
+  repaired_from: 17b85cc3ab9b7539
 applying:
   date: '2026-12-11'
   rounds: 2

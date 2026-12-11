@@ -19,6 +19,7 @@ use tokio::sync::watch;
 use tokio::task::JoinHandle;
 
 use crate::config::{self, Config, Overrides};
+use crate::discovery::{self, MulticastStatus};
 use crate::http::{
     self, AppState, CONTENT_TYPE_JSON, CONTENT_TYPE_OCTETS, HEADER_VALUE, PROTOCOL_HEADER,
 };
@@ -181,10 +182,43 @@ async fn serve(config: Config) -> i32 {
     };
     eprintln!("{BIN_NAME}: listening on {address}");
 
+    // The listener's actual port is what SRV advertises, and a responder that
+    // cannot start its thread never fails the server.
+    let mut responder = match discovery::run_responder(address.port(), discovery_identity(&config))
+    {
+        Ok(responder) => Some(responder),
+        Err(error) => {
+            eprintln!("error: {BIN_NAME}: cannot start the mDNS responder: {error}");
+            None
+        }
+    };
+
     let service: Arc<dyn ProbeService> = Arc::new(LocalService::new(&config));
     let state = Arc::new(AppState::new(service));
-    http::serve(listener, state, shutdown).await;
+    let mut stopping = shutdown.clone();
+    let serving = tokio::spawn(http::serve(listener, state, shutdown));
+
+    // Orderly handoff: wait for the signal, send the goodbye, then let the
+    // HTTP side drain its connections.
+    let _ = stopping.changed().await;
+    if let Some(responder) = responder.as_mut() {
+        responder.shutdown();
+    }
+    let _ = serving.await;
     0
+}
+
+fn discovery_identity(config: &Config) -> discovery::Identity {
+    let default_name = config::sanitize_name(&gethostname::gethostname().to_string_lossy());
+    let name = if config.name == default_name {
+        None
+    } else {
+        Some(config.name.clone())
+    };
+    discovery::Identity {
+        server_id: config.server_id.clone(),
+        name,
+    }
 }
 
 fn install_shutdown() -> watch::Receiver<bool> {
@@ -220,13 +254,19 @@ async fn selftest(config: Config) -> i32 {
         Err(_) => return startup_failure("cannot read the bound address"),
     };
 
+    let identity = discovery_identity(&config);
+    let multicast = discovery::observe_multicast();
+    let txt = discovery::records::build_txt(&identity, identity.name.as_deref());
+
     let service: Arc<dyn ProbeService> = Arc::new(LocalService::new(&config));
     let state = Arc::new(AppState::new(service));
     let (sender, receiver) = watch::channel(false);
     let server = tokio::spawn(http::serve(listener, state, receiver));
 
     let address = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), port);
-    let observations = probe_all(address).await;
+    let mut observations = probe_all(address).await;
+    observations.discovery = multicast;
+    observations.txt = txt;
     let report = build_selftest_report(&observations, &GOLDEN);
 
     let _ = sender.send(true);
@@ -283,6 +323,10 @@ pub struct Observations {
     pub pings: Vec<Result<Observed, String>>,
     pub download_default: Result<Observed, String>,
     pub download_min: Result<Observed, String>,
+    /// Runtime multicast capability of this host, observed without a peer.
+    pub discovery: MulticastStatus,
+    /// The TXT strings of this run's identity, built without a socket.
+    pub txt: Vec<String>,
 }
 
 impl Observations {
@@ -292,6 +336,8 @@ impl Observations {
             pings: vec![Err(detail.to_string())],
             download_default: Err(detail.to_string()),
             download_min: Err(detail.to_string()),
+            discovery: MulticastStatus::degraded("not observed"),
+            txt: Vec::new(),
         }
     }
 }
@@ -337,6 +383,8 @@ pub fn build_selftest_report(
         download_length(observed),
         download_hash(observed, expected),
         download_min_hash(observed, expected),
+        discovery::degraded_status(observed.discovery.ok, &observed.discovery.reason),
+        txt_check(&observed.txt),
     ];
     let ok = checks.iter().all(|check| check.ok);
     SelftestReport {
@@ -344,6 +392,52 @@ pub fn build_selftest_report(
         ok,
         checks,
     }
+}
+
+/// The `txt` entry: the TXT strings of this identity in the golden order,
+/// asserted without opening a socket (`F-SMR-selftest-txt`).
+fn txt_check(txt: &[String]) -> SelftestCheck {
+    match validate_txt(txt) {
+        Ok(()) => outcome("txt", true, ""),
+        Err(detail) => outcome("txt", false, &detail),
+    }
+}
+
+fn validate_txt(txt: &[String]) -> Result<(), String> {
+    if txt.len() != 3 && txt.len() != 4 {
+        return Err("TXT does not carry three or four strings".to_string());
+    }
+    if txt[0] != discovery::records::TXT_V {
+        return Err("TXT does not start with v=1".to_string());
+    }
+    let Some(id) = txt[1].strip_prefix("id=") else {
+        return Err("TXT does not carry id second".to_string());
+    };
+    let id_ok = id.len() == 32
+        && id
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte));
+    if !id_ok {
+        return Err("TXT id is not 32 lowercase hex characters".to_string());
+    }
+    if txt[2] != discovery::records::TXT_PROTO {
+        return Err("TXT does not carry proto third".to_string());
+    }
+    if txt.len() == 4 {
+        let Some(name) = txt[3].strip_prefix("name=") else {
+            return Err("TXT does not carry name fourth".to_string());
+        };
+        if name.is_empty()
+            || name.len() > discovery::records::INSTANCE_MAX
+            || name.chars().any(char::is_control)
+        {
+            return Err("TXT name is empty, over-long or carries a control character".to_string());
+        }
+    }
+    if discovery::records::txt_size(txt) >= discovery::records::TXT_MAX {
+        return Err("TXT total size is not under 400 bytes".to_string());
+    }
+    Ok(())
 }
 
 fn observed_or_detail(
@@ -611,6 +705,8 @@ async fn probe_all(address: SocketAddr) -> Observations {
         pings,
         download_default,
         download_min,
+        discovery: MulticastStatus::degraded("not observed"),
+        txt: Vec::new(),
     }
 }
 
@@ -686,7 +782,19 @@ mod tests {
                 default_body,
             )),
             download_min: Ok(response(200, &download_headers(&min_body), min_body)),
+            discovery: MulticastStatus::active(),
+            txt: healthy_txt(),
         }
+    }
+
+    fn healthy_txt() -> Vec<String> {
+        discovery::records::build_txt(
+            &discovery::Identity {
+                server_id: "0123456789abcdef0123456789abcdef".to_string(),
+                name: Some("Study NUC".to_string()),
+            },
+            Some("Study NUC"),
+        )
     }
 
     #[test]
@@ -710,7 +818,7 @@ mod tests {
         let passed = build_selftest_report(&observed, &GOLDEN);
         assert!(passed.ok, "checks: {:?}", passed.checks);
         assert_eq!(selftest_exit_code(&passed), 0);
-        assert_eq!(passed.checks.len(), 10);
+        assert_eq!(passed.checks.len(), 12);
         assert!(passed.checks.iter().all(|check| check.detail.is_empty()));
     }
 
@@ -720,8 +828,14 @@ mod tests {
         let report = build_selftest_report(&observed, &GOLDEN);
         assert!(!report.ok);
         assert_eq!(selftest_exit_code(&report), 1);
+        let http_checks: Vec<&SelftestCheck> = report
+            .checks
+            .iter()
+            .filter(|check| check.name != "discovery" && check.name != "txt")
+            .collect();
+        assert_eq!(http_checks.len(), 10);
         assert!(
-            report.checks.iter().all(|check| !check.ok),
+            http_checks.iter().all(|check| !check.ok),
             "checks: {:?}",
             report.checks
         );
@@ -746,7 +860,7 @@ mod tests {
         let json = serde_json::to_value(&report).expect("report serializes");
         assert_eq!(json["protocol"], 1);
         assert_eq!(json["ok"], false);
-        assert_eq!(json["checks"].as_array().map(Vec::len), Some(10));
+        assert_eq!(json["checks"].as_array().map(Vec::len), Some(12));
         for check in json["checks"].as_array().expect("checks array") {
             assert!(check["name"].is_string());
             assert!(check["ok"].is_boolean());
@@ -771,8 +885,71 @@ mod tests {
                 "download.length",
                 "download.hash",
                 "download.hash-1k",
+                "discovery",
+                "txt",
             ]
         );
+    }
+
+    #[test]
+    fn test_T_selftest_degraded() {
+        let mut observed = healthy_observations();
+        observed.discovery = MulticastStatus::degraded("bind udp 5353: address already in use");
+        let report = build_selftest_report(&observed, &GOLDEN);
+
+        let discovery = report
+            .checks
+            .iter()
+            .find(|check| check.name == "discovery")
+            .expect("the discovery entry is reported");
+        assert!(discovery.ok, "a degraded mode is a passing check");
+        assert!(
+            discovery
+                .detail
+                .starts_with("degraded: bind udp 5353: address already in use"),
+            "the detail names the reason: {}",
+            discovery.detail
+        );
+        assert!(
+            report.ok,
+            "the top-level verdict stays true: {:?}",
+            report.checks
+        );
+        assert_eq!(selftest_exit_code(&report), 0);
+        assert_eq!(report.checks.len(), 12);
+
+        observed.discovery = MulticastStatus::active();
+        let active = build_selftest_report(&observed, &GOLDEN);
+        let discovery = active
+            .checks
+            .iter()
+            .find(|check| check.name == "discovery")
+            .expect("the discovery entry is reported");
+        assert!(discovery.ok);
+        assert!(discovery.detail.is_empty(), "active carries no diagnostic");
+    }
+
+    #[test]
+    fn test_T_selftest_txt_unit_txt_check_rejects_a_broken_order() {
+        let mut observed = healthy_observations();
+        observed.txt = vec!["proto=http/1.1".to_string(), "v=1".to_string()];
+        let report = build_selftest_report(&observed, &GOLDEN);
+        let txt = report
+            .checks
+            .iter()
+            .find(|check| check.name == "txt")
+            .expect("the txt entry is reported");
+        assert!(!txt.ok);
+        assert!(!report.ok);
+
+        let healthy = build_selftest_report(&healthy_observations(), &GOLDEN);
+        let txt = healthy
+            .checks
+            .iter()
+            .find(|check| check.name == "txt")
+            .expect("the txt entry is reported");
+        assert!(txt.ok);
+        assert!(txt.detail.is_empty());
     }
 
     #[test]
