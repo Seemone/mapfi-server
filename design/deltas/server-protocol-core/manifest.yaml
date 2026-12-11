@@ -1,12 +1,23 @@
 id: server-protocol-core
 title: v1 HTTP protocol core, config and selftest
-priority: medium
+priority: high
+lane: full
 maturity: intent
 baseline: 64f5aa04a18c703f04e60cf344db2cf5531a11b0
 footprint:
   assumes: []
-  changes: []
-dev_rules: []
+  changes:
+    - id: RQ-SRV-001
+      op: add
+    - id: RQ-SRV-002
+      op: add
+    - id: RQ-SRV-003
+      op: add
+    - id: RQ-SRV-004
+      op: add
+    - id: RQ-SRV-005
+      op: add
+dev_rules: [rust-developer]
 project_standards: []
 pins:
   harness: opencode
