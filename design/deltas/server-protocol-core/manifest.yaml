@@ -2,11 +2,82 @@ id: server-protocol-core
 title: v1 HTTP protocol core, config and selftest
 priority: high
 lane: full
-maturity: applying
+maturity: held
+baseline: e97479402331483c22834da4a2fae8c18eb3e18c
+footprint:
+  assumes: []
+  changes:
+  - id: RQ-SRV-001
+    op: add
+  - id: RQ-SRV-002
+    op: add
+  - id: RQ-SRV-003
+    op: add
+  - id: RQ-SRV-004
+    op: add
+  - id: RQ-SRV-005
+    op: add
+surface:
+- ./Cargo.toml
+- ./Cargo.lock
+- src/main.rs
+- main
+- src/config.rs
+- load_config
+- Config
+- src/protocol.rs
+- parse_bytes
+- payload
+- src/service.rs
+- hello
+- ping
+- download
+- src/http.rs
+- router
+- src/cli.rs
+- serve
+- selftest
+- build_selftest_report
+- Timeouts
+- --config
+- --port
+- --name
+- --server-id
+- --nic-mbps
+dev_rules:
+- rust-developer
+project_standards: []
+pins:
+  harness: opencode
+  intent: v1
+  size_guard: v2
+  single_source: v1
+  headroom: v1
+  touched: v1
+  authoring: v1
+  author_dispatch: v1
+  probe_kits: v1
+  premises: v2
+facts: v1
+stacked_on: roadmap:server-m1
+premises: required
+greenfield: true
+authoring:
+  mode: fresh
+  question_rounds: 0
+  dispatch:
+    verified: true
+    model: smartrouter/hy4-flash
+    label: Author server-protocol-core delta
+effort:
+  started: 2026-12-11T14:57:36+00:00
+  pre_impl: 86371d1c8eaa896bc25b7454a96bfc5356a4f6e5
+branch: feature/server-protocol-core
+apply_authorization: grant e3243d (1/3)
 repair:
-- date: '2026-12-11'
-  sha: 98793fc78d4657ca
-  repaired_from: fcbdbb16351df40d
+  - date: '2026-12-11'
+    sha: 98793fc78d4657ca
+    repaired_from: fcbdbb16351df40d
 applying:
   date: '2026-12-11'
   rounds: 3
@@ -170,274 +241,204 @@ review:
   resolutions:
     R1-1:
       outcome: fixed
-      reason: RQ-SRV-001 now names the five serve options, their value forms and the six option behaviours
-        (one Option-behaviour line), plus bare invocation, --help and exit codes; T-cli-surface added
-        and O2.2/list cells follow.
+      reason: RQ-SRV-001 now names the five serve options, their value forms and the six option behaviours (one Option-behaviour line), plus bare invocation, --help and exit codes; T-cli-surface added and O2.2/list cells follow.
       round: 1
     R1-10:
       outcome: fixed
-      reason: Narrowed ENV-002 to 'the LLVM binaries exist and are executable' (the probe cannot show
-        usability without a coverage run); the round-00 coverage gate is what proves usability.
+      reason: Narrowed ENV-002 to 'the LLVM binaries exist and are executable' (the probe cannot show usability without a coverage run); the round-00 coverage gate is what proves usability.
       round: 1
     R1-11:
       outcome: fixed
-      reason: RQ-SRV-003 now requires SIGINT/SIGTERM to drain in-flight requests for up to F-SRV-shutdown-drain
-        and close the listener via ctrlc, the mechanism is in wire-mechanism, C1.1 names P-8 and the new
-        T-shutdown-signal gates it.
+      reason: RQ-SRV-003 now requires SIGINT/SIGTERM to drain in-flight requests for up to F-SRV-shutdown-drain and close the listener via ctrlc, the mechanism is in wire-mechanism, C1.1 names P-8 and the new T-shutdown-signal gates it.
       round: 1
     R1-12:
       outcome: fixed
-      reason: 'RQ-SRV-001 now decides unparseable and out-of-range values at every layer: typed error,
-        one short ASCII stderr line, non-zero exit, never panic or a silent default; T-cfg-bad-value gates
-        it.'
+      reason: 'RQ-SRV-001 now decides unparseable and out-of-range values at every layer: typed error, one short ASCII stderr line, non-zero exit, never panic or a silent default; T-cfg-bad-value gates it.'
       round: 1
     R1-13:
       outcome: fixed
-      reason: "System context now records the HTTP runtime (tokio + hyper, permitted by INTERFACE.md \xA7\
-        10 P-4) so the stack is a design decision, not a silent implementer choice."
+      reason: "System context now records the HTTP runtime (tokio + hyper, permitted by INTERFACE.md \xA710 P-4) so the stack is a design decision, not a silent implementer choice."
       round: 1
     R1-2:
       outcome: fixed
-      reason: RQ-SRV-001 states serve binds the IPv4 wildcard on the configured port and the selftest
-        listener the same on port 0; T-bind-addr connects over the host's non-loopback IPv4 address;
-        system context cites the bind.
+      reason: RQ-SRV-001 states serve binds the IPv4 wildcard on the configured port and the selftest listener the same on port 0; T-bind-addr connects over the host's non-loopback IPv4 address; system context cites the bind.
       round: 1
     R1-3:
       outcome: fixed
-      reason: RQ-SRV-001 pins server_id to 32 lowercase hex, name 1-63 and nic_mbps 0-100000; T-cfg-fields
-        and T-cfg-stable-id assert the id pattern and T-cfg-bad-value the bound rejections.
+      reason: RQ-SRV-001 pins server_id to 32 lowercase hex, name 1-63 and nic_mbps 0-100000; T-cfg-fields and T-cfg-stable-id assert the id pattern and T-cfg-bad-value the bound rejections.
       round: 1
     R1-4:
       outcome: fixed
-      reason: Added the coverage-per-file gate to the round-00 gate table and named it in T-gates, enforcing
-        the 70% per-file floor of constraint C2.
+      reason: Added the coverage-per-file gate to the round-00 gate table and named it in T-gates, enforcing the 70% per-file floor of constraint C2.
       round: 1
     R1-5:
       outcome: fixed
-      reason: T-hello-fields now asserts the 200 hello's Content-Type, Cache-Control and X-Mapfi-Protocol,
-        so a dropped header turns a row red; O1.1 already says 'the four headers' and still holds.
+      reason: T-hello-fields now asserts the 200 hello's Content-Type, Cache-Control and X-Mapfi-Protocol, so a dropped header turns a row red; O1.1 already says 'the four headers' and still holds.
       round: 1
     R1-6:
       outcome: fixed
-      reason: build_selftest_report is specified to take the expected digest table as a parameter and
-        T-selftest-fail becomes a unit test with one wrong digest, so the row is failable without an injection
-        flag.
+      reason: build_selftest_report is specified to take the expected digest table as a parameter and T-selftest-fail becomes a unit test with one wrong digest, so the row is failable without an injection flag.
       round: 1
     R1-7:
       outcome: fixed
-      reason: Named the Timeouts carrier (one Duration each for read_header/keepalive/shutdown_drain,
-        Default from the three facts) in wire-mechanism (with T-timeouts-config reading it) and in the
-        New surface list, so the timeout carrier is a stated symbol, not literals.
+      reason: Named the Timeouts carrier (one Duration each for read_header/keepalive/shutdown_drain, Default from the three facts) in wire-mechanism (with T-timeouts-config reading it) and in the New surface list, so the timeout carrier is a stated symbol, not literals.
       round: 1
     R1-8:
       outcome: fixed
-      reason: RQ-SRV-005 and the report schema now say which N each digest check uses (download.hash   default
-        body, download.hash-1k   minimum body) and T-selftest-json asserts both digests.
+      reason: RQ-SRV-005 and the report schema now say which N each digest check uses (download.hash   default body, download.hash-1k   minimum body) and T-selftest-json asserts both digests.
       round: 1
     R1-9:
       outcome: fixed
-      reason: Added the ROUND-00 row (phase and summary files, no requirements) so the toolchain round
-        the Resolved Document Set lists is reachable, and set ROUND-01 to depend on it.
+      reason: Added the ROUND-00 row (phase and summary files, no requirements) so the toolchain round the Resolved Document Set lists is reachable, and set ROUND-01 to depend on it.
       round: 1
     R1A-1:
       outcome: fixed
-      reason: 'Same fix as R1-1 from the audit: the flag set named in RQ-SRV-001, O2.2, T-cfg-precedence
-        (driven by --port/--name) and the module-layout entry now agree on it.'
+      reason: 'Same fix as R1-1 from the audit: the flag set named in RQ-SRV-001, O2.2, T-cfg-precedence (driven by --port/--name) and the module-layout entry now agree on it.'
       round: 1
     R1A-2:
       outcome: fixed
-      reason: Added T-client-conns (two simultaneous connections from one client under the 1 probe/s load,
-        neither refused or throttled) and added it to O1.6's gated_by, so F-SRV-max-client-conns is gated.
+      reason: Added T-client-conns (two simultaneous connections from one client under the 1 probe/s load, neither refused or throttled) and added it to O1.6's gated_by, so F-SRV-max-client-conns is gated.
       round: 1
     R1A-3:
       outcome: fixed
-      reason: T-download-clamp now asserts the clamped 1024-byte body's SHA-256 equals F-SRV-golden-1k,
-        gating RQ-SRV-003's third digest at the endpoint.
+      reason: T-download-clamp now asserts the clamped 1024-byte body's SHA-256 equals F-SRV-golden-1k, gating RQ-SRV-003's third digest at the endpoint.
       round: 1
     R2-1:
       outcome: fixed
-      reason: RQ-SRV-001 Option behaviour now makes a missing value a usage error (non-zero exit, one
-        short ASCII line on stderr), and T-cli-surface is rewritten to gate the whole rule in one invocation,
-        including the repeated-option last-wins case; matches the row's non-zero list.
+      reason: RQ-SRV-001 Option behaviour now makes a missing value a usage error (non-zero exit, one short ASCII line on stderr), and T-cli-surface is rewritten to gate the whole rule in one invocation, including the repeated-option last-wins case; matches the row's non-zero list.
       round: 2
     R2-2:
       outcome: fixed
-      reason: 'coverage-per-file gate now carries the rule''s own semantics: files with zero measurable
-        lines are skipped and percent falls back to 100*covered/count.'
+      reason: 'coverage-per-file gate now carries the rule''s own semantics: files with zero measurable lines are skipped and percent falls back to 100*covered/count.'
       round: 2
     R2-3:
       known_clarification: true
       outcome: deferred
-      reason: 'known clarification: from round 2 only blockers go to the fixer, so it is recorded, not
-        fixed'
+      reason: 'known clarification: from round 2 only blockers go to the fixer, so it is recorded, not fixed'
       round: 2
     R2-4:
       outcome: fixed
-      reason: Dropped the bogus `--opt` option from the spec surface bullet, RQ-SRV-001's option wording,
-        the manifest surface ledger and intent-routes O2.2; the value-form promise is kept with no option
-        name, gated by T-cli-surface.
+      reason: Dropped the bogus `--opt` option from the spec surface bullet, RQ-SRV-001's option wording, the manifest surface ledger and intent-routes O2.2; the value-form promise is kept with no option name, gated by T-cli-surface.
       round: 2
     R2A-1:
       known_clarification: true
       outcome: deferred
-      reason: 'known clarification: from round 2 only blockers go to the fixer, so it is recorded, not
-        fixed'
+      reason: 'known clarification: from round 2 only blockers go to the fixer, so it is recorded, not fixed'
       round: 2
     R2A-2:
       known_clarification: true
       outcome: deferred
-      reason: 'known clarification: from round 2 only blockers go to the fixer, so it is recorded, not
-        fixed'
+      reason: 'known clarification: from round 2 only blockers go to the fixer, so it is recorded, not fixed'
       round: 2
     R2A-3:
       known_clarification: true
       outcome: deferred
-      reason: 'known clarification: from round 2 only blockers go to the fixer, so it is recorded, not
-        fixed'
+      reason: 'known clarification: from round 2 only blockers go to the fixer, so it is recorded, not fixed'
       round: 2
     R2A-4:
       known_clarification: true
       outcome: deferred
-      reason: 'known clarification: from round 2 only blockers go to the fixer, so it is recorded, not
-        fixed'
+      reason: 'known clarification: from round 2 only blockers go to the fixer, so it is recorded, not fixed'
       round: 2
     R2A-5:
       known_clarification: true
       outcome: deferred
-      reason: 'known clarification: from round 2 only blockers go to the fixer, so it is recorded, not
-        fixed'
+      reason: 'known clarification: from round 2 only blockers go to the fixer, so it is recorded, not fixed'
       round: 2
     R3-1:
       known_clarification: true
       outcome: deferred
-      reason: 'known clarification: from round 2 only blockers go to the fixer, so it is recorded, not
-        fixed'
+      reason: 'known clarification: from round 2 only blockers go to the fixer, so it is recorded, not fixed'
       round: 3
   dev_rules_sha:
     rust-developer.md: 0f4aa4092f6165c0
   parents_sha: {}
   sha: ffe8d7ece8c8f7c5
-baseline: e97479402331483c22834da4a2fae8c18eb3e18c
-footprint:
-  assumes: []
-  changes:
-  - id: RQ-SRV-001
-    op: add
-  - id: RQ-SRV-002
-    op: add
-  - id: RQ-SRV-003
-    op: add
-  - id: RQ-SRV-004
-    op: add
-  - id: RQ-SRV-005
-    op: add
-surface:
-- ./Cargo.toml
-- ./Cargo.lock
-- src/main.rs
-- main
-- src/config.rs
-- load_config
-- Config
-- src/protocol.rs
-- parse_bytes
-- payload
-- src/service.rs
-- hello
-- ping
-- download
-- src/http.rs
-- router
-- src/cli.rs
-- serve
-- selftest
-- build_selftest_report
-- Timeouts
-- --config
-- --port
-- --name
-- --server-id
-- --nic-mbps
-dev_rules:
-- rust-developer
-project_standards: []
-pins:
-  harness: opencode
-  intent: v1
-  size_guard: v2
-  single_source: v1
-  headroom: v1
-  touched: v1
-  authoring: v1
-  author_dispatch: v1
-  probe_kits: v1
-  premises: v2
-facts: v1
-stacked_on: roadmap:server-m1
-premises: required
-greenfield: true
-authoring:
-  mode: fresh
-  question_rounds: 0
-  dispatch:
-    verified: true
-    model: smartrouter/hy4-flash
-    label: Author server-protocol-core delta
-effort:
-  started: 2026-12-11T14:57:36+00:00
-  pre_impl: 86371d1c8eaa896bc25b7454a96bfc5356a4f6e5
-branch: feature/server-protocol-core
-apply_authorization: grant e3243d (1/3)
 verify_log:
-  - {round: 0, attempt: 1, coverage: 100.0, coverage_scope: src, result: green, at: '2026-12-11T16:14:54+00:00'}
-  - {round: 1, attempt: 2, coverage: 96.41, coverage_scope: src, result: green, at: '2026-12-11T18:11:46+00:00'}
+  - round: 0
+    attempt: 1
+    coverage: 100.0
+    coverage_scope: src
+    result: green
+    at: '2026-12-11T16:14:54+00:00'
+  - round: 1
+    attempt: 2
+    coverage: 96.41
+    coverage_scope: src
+    result: green
+    at: '2026-12-11T18:11:46+00:00'
 escaped_defects:
-  - {round: 1, doc: design/deltas/server-protocol-core/implementation.md, severity: breaks-implementation,
-  summary: 'The design''s inline verify claim ''find tests -type f | wc -l == 0''
-    is false the moment ROUND-01 adds tests/conformance.rs, so design-lint refused
-    the round commit; the claim must be evaluated against the baseline, not the working
-    tree', what: 'The design''s inline verify claim ''find tests -type f | wc -l ==
-    0'' is false the moment ROUND-01 adds tests/conformance.rs, so design-lint refused
-    the round commit; the claim must be evaluated against the baseline, not the working
-    tree', location: 'implementation.md#Module & File Layout (line 33, verify claim)',
-  found_by: 'pre-commit design-lint: [verify] implementation.md:33: claim says ''0''
-    but find tests -type f | wc -l returns ''1''', class: design-internal, at: '2026-12-11T18:11:46+00:00'}
-  - {round: 1, doc: design/deltas/server-protocol-core/specifications.md, severity: misleads,
-  summary: 'The per-file coverage gate cannot read green with the default Homebrew
-    rust 1.85.0 toolchain: its std sources under /private/tmp/rust-<date>-<hash>/rustc-1.85.0-src
-    escape cargo-llvm-cov''s default filter and inject core/src/panic.rs (0%) into
-    the sweep', what: 'The per-file coverage gate cannot read green with the default
-    Homebrew rust 1.85.0 toolchain: its std sources under /private/tmp/rust-<date>-<hash>/rustc-1.85.0-src
-    escape cargo-llvm-cov''s default filter and inject core/src/panic.rs (0%) into
-    the sweep', location: 'specifications.md#Portability and quality attributes (C2
-    / T-gates, per-file floor 70)', found_by: coverage-per-file helper; reproduced
-    in a tokio-only crate with zero project coverage code, class: environmental, at: '2026-12-11T18:11:46+00:00'}
-  - {round: 1, doc: design/deltas/server-protocol-core/implementation.md, severity: misleads,
-  summary: 'Testing Plan row T-download-exact demands a wire response for bytes=16
-    with the 16-byte golden digest, but the wire mechanism clamps every in-regex value
-    up to min_bytes (1024), so the row can never pass as written', what: 'Testing
-    Plan row T-download-exact demands a wire response for bytes=16 with the 16-byte
-    golden digest, but the wire mechanism clamps every in-regex value up to min_bytes
-    (1024), so the row can never pass as written', location: implementation.md#testing-plan
-    row T-download-exact vs specifications.md#wire-mechanism step 4, found_by: 'tests/conformance.rs
-    test_T_download_exact: bytes=16 answered 200 with the 1 KiB body (GOLDEN_1K)',
-  class: design-internal, at: '2026-12-11T18:11:46+00:00'}
-  - {round: 1, doc: design/deltas/server-protocol-core/requirements.md, severity: breaks-implementation,
-  summary: 'The design says the 30 s idle keep-alive value is passed to the HTTP builder,
-    but hyper 1.x http1::Builder exposes only keep_alive(bool) and no idle deadline,
-    so the value is stored and never enforced', what: 'The design says the 30 s idle
-    keep-alive value is passed to the HTTP builder, but hyper 1.x http1::Builder exposes
-    only keep_alive(bool) and no idle deadline, so the value is stored and never enforced',
-  location: 'specifications.md#wire-mechanism (Timeouts) / requirements.md RQ-SRV-003
-    / INTERFACE.md:139', found_by: 'src/http.rs connection_builder(): header_read_timeout
-    + keep_alive(true), then `let _ = timeouts.keepalive`', class: environmental,
-  at: '2026-12-11T18:11:46+00:00'}
-  - {round: 1, doc: design/deltas/server-protocol-core/phases/round-00-toolchain.md, severity: misleads,
-  summary: The round-00 gate table assumes coverage-per-file can read green on this
-    host; with real code the Homebrew rust std path contaminates the sweep even though
-    every project file exceeds 94%, what: The round-00 gate table assumes coverage-per-file
-    can read green on this host; with real code the Homebrew rust std path contaminates
-    the sweep even though every project file exceeds 94%, location: phases/round-00-toolchain.md#gate-table
-    (coverage-per-file) / C2 floors, found_by: coverage-per-file helper exit 1 on
-    coverage.json from the default toolchain; cargo llvm-cov report --show-instantiations
-    lists core/src/panic.rs 0.00%, class: environmental, at: '2026-12-11T18:11:46+00:00'}
+  - round: 1
+    doc: design/deltas/server-protocol-core/implementation.md
+    severity: breaks-implementation
+    summary: The design's inline verify claim 'find tests -type f | wc -l == 0' is false the moment ROUND-01 adds tests/conformance.rs, so design-lint refused the round commit; the claim must be evaluated against the baseline, not the working tree
+    what: The design's inline verify claim 'find tests -type f | wc -l == 0' is false the moment ROUND-01 adds tests/conformance.rs, so design-lint refused the round commit; the claim must be evaluated against the baseline, not the working tree
+    location: implementation.md#Module & File Layout (line 33, verify claim)
+    found_by: 'pre-commit design-lint: [verify] implementation.md:33: claim says ''0'' but find tests -type f | wc -l returns ''1'''
+    class: design-internal
+    at: '2026-12-11T18:11:46+00:00'
+  - round: 1
+    doc: design/deltas/server-protocol-core/specifications.md
+    severity: misleads
+    summary: 'The per-file coverage gate cannot read green with the default Homebrew rust 1.85.0 toolchain: its std sources under /private/tmp/rust-<date>-<hash>/rustc-1.85.0-src escape cargo-llvm-cov''s default filter and inject core/src/panic.rs (0%) into the sweep'
+    what: 'The per-file coverage gate cannot read green with the default Homebrew rust 1.85.0 toolchain: its std sources under /private/tmp/rust-<date>-<hash>/rustc-1.85.0-src escape cargo-llvm-cov''s default filter and inject core/src/panic.rs (0%) into the sweep'
+    location: specifications.md#Portability and quality attributes (C2 / T-gates, per-file floor 70)
+    found_by: coverage-per-file helper; reproduced in a tokio-only crate with zero project coverage code
+    class: environmental
+    at: '2026-12-11T18:11:46+00:00'
+  - round: 1
+    doc: design/deltas/server-protocol-core/implementation.md
+    severity: misleads
+    summary: Testing Plan row T-download-exact demands a wire response for bytes=16 with the 16-byte golden digest, but the wire mechanism clamps every in-regex value up to min_bytes (1024), so the row can never pass as written
+    what: Testing Plan row T-download-exact demands a wire response for bytes=16 with the 16-byte golden digest, but the wire mechanism clamps every in-regex value up to min_bytes (1024), so the row can never pass as written
+    location: implementation.md#testing-plan row T-download-exact vs specifications.md#wire-mechanism step 4
+    found_by: 'tests/conformance.rs test_T_download_exact: bytes=16 answered 200 with the 1 KiB body (GOLDEN_1K)'
+    class: design-internal
+    at: '2026-12-11T18:11:46+00:00'
+  - round: 1
+    doc: design/deltas/server-protocol-core/requirements.md
+    severity: breaks-implementation
+    summary: The design says the 30 s idle keep-alive value is passed to the HTTP builder, but hyper 1.x http1::Builder exposes only keep_alive(bool) and no idle deadline, so the value is stored and never enforced
+    what: The design says the 30 s idle keep-alive value is passed to the HTTP builder, but hyper 1.x http1::Builder exposes only keep_alive(bool) and no idle deadline, so the value is stored and never enforced
+    location: specifications.md#wire-mechanism (Timeouts) / requirements.md RQ-SRV-003 / INTERFACE.md:139
+    found_by: 'src/http.rs connection_builder(): header_read_timeout + keep_alive(true), then `let _ = timeouts.keepalive`'
+    class: environmental
+    at: '2026-12-11T18:11:46+00:00'
+  - round: 1
+    doc: design/deltas/server-protocol-core/phases/round-00-toolchain.md
+    severity: misleads
+    summary: The round-00 gate table assumes coverage-per-file can read green on this host; with real code the Homebrew rust std path contaminates the sweep even though every project file exceeds 94%
+    what: The round-00 gate table assumes coverage-per-file can read green on this host; with real code the Homebrew rust std path contaminates the sweep even though every project file exceeds 94%
+    location: phases/round-00-toolchain.md#gate-table (coverage-per-file) / C2 floors
+    found_by: coverage-per-file helper exit 1 on coverage.json from the default toolchain; cargo llvm-cov report --show-instantiations lists core/src/panic.rs 0.00%
+    class: environmental
+    at: '2026-12-11T18:11:46+00:00'
+held:
+  branch: roadmap/server-m1
+  tip: 70c082b4495942ae63dee62a5216760b5c92b6ff
+  at: '2026-12-11T18:12:16+00:00'
+  files:
+    .gitignore:
+    - server-protocol-core
+    Cargo.lock:
+    - server-protocol-core
+    Cargo.toml:
+    - server-protocol-core
+    src/cli.rs:
+    - server-protocol-core
+    src/config.rs:
+    - server-protocol-core
+    src/http.rs:
+    - server-protocol-core
+    src/main.rs:
+    - server-protocol-core
+    src/protocol.rs:
+    - server-protocol-core
+    src/service.rs:
+    - server-protocol-core
+    tests/conformance.rs:
+    - server-protocol-core
+  stack: roadmap:server-m1
+  landing_verify:
+    ran: []
+    unverified: no round-00 gate table in effect
