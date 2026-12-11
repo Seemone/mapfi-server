@@ -1,5 +1,8 @@
 {
- "batch": null,
+ "batch": {
+  "path": "batch.md",
+  "presented_at": 1796991669.3388412
+ },
  "collected": {
   "at": "2026-12-11T12:59:22+01:00",
   "bytes": 11983,
@@ -490,7 +493,14 @@
   },
   {
    "author_attempts": 1,
-   "blocking": {},
+   "blocking": {
+    "applied": 0,
+    "declined": 0,
+    "lowest_before": 2,
+    "previous_total": 2,
+    "total": 0,
+    "unsettled": 0
+   },
    "classes": {
     "server-conformance-matrix": {
      "class": 1,
@@ -506,17 +516,21 @@
     }
    },
    "cost": {
-    "author": 0,
+    "author": 1,
     "reads": 6,
     "tokens": {
-     "author": null,
+     "author": 1731497,
      "reads": 997249,
-     "root": null,
+     "root": 3774996,
      "source": "none"
     },
-    "wall_s": 0
+    "wall_s": 560
    },
    "dispatch": {
+    "author": {
+     "note": null,
+     "verified": true
+    },
     "reads": {
      "note": null,
      "verified": true
@@ -525,12 +539,43 @@
    "doc_bytes": 12180,
    "doc_lines": 199,
    "doc_sha": "14016fe15da220126099d3332bdb58dd297ad8b1b1311e90e2aa51fc603acda2",
-   "doc_sha_after": null,
-   "growth": {},
+   "doc_sha_after": "14016fe15da220126099d3332bdb58dd297ad8b1b1311e90e2aa51fc603acda2",
+   "growth": {
+    "bytes": 0,
+    "top_words_by_member": {},
+    "words_by_member": {}
+   },
+   "landing": [],
    "members": 3,
    "n": 2,
    "phase": "author",
-   "problems": {},
+   "problems": {
+    "P-r2-01": {
+     "blocking": false,
+     "change_id": "C01",
+     "cheaper_class_possible": [],
+     "confidence": "normal",
+     "decline_reason": null,
+     "edits": [],
+     "fix": "",
+     "from": [
+      "contradictions-B:http-only-fallback-trigger"
+     ],
+     "landed": [],
+     "members": [
+      "server-mdns-responder",
+      "server-conformance-matrix"
+     ],
+     "move": "none",
+     "reason": null,
+     "repeat_of": null,
+     "repeat_of_applied": false,
+     "resolution": "The degraded mode's trigger stays as server-mdns-responder states it; no finding marks the problem blocking, so nothing was edited and the restricted-host guarantee remains unmet.",
+     "status": "note-unsettled",
+     "triage": "intent",
+     "what": "The roadmap intent (PART 1, Constraints and quality) requires \"runtime multicast detection, and HTTP-only fallback on restricted hosts\", and RO-2 says the responder \"degrades to HTTP-only with a clear diagnostic when UDP 5353 cannot be bound\". server-mdns-responder narrows this to one signal: \"When UDP 5353 cannot be bound, the server stays up in HTTP-only mode with a clear diagnostic\" and its decision \"HTTP-only fallback on bind failure \u2014 crashing or refusing to start rejected\", while its only other mention of detection is about mechanism, not trigger: \"Multicast availability is detected at r"
+    }
+   },
    "reads": {
     "lens-contradictions#A": {
      "at": "2026-12-11T13:16:35+01:00",
@@ -581,11 +626,13 @@
     }
    },
    "reissues": {},
+   "report": "round 2: blocking intent conflicts 0 (fixed 0, unsettled 0) against 2 in round 1 (down 2; new low yes; stalled 0 of 2); how-questions ruled 0; document 12180 bytes (+0)",
    "rulings_sha": "865743783e874bb42ecf2833da170f70160e7bf189921c36fe087bc076a83592",
    "started": "2026-12-11T13:11:48+01:00",
-   "stop": null,
+   "stop": "converged",
    "t_reads_end": 1796991395.202708,
-   "t_start": 1796991108.346566
+   "t_start": 1796991108.346566,
+   "tokens_author": 1731497
   }
  ],
  "rulings": {
@@ -620,7 +667,7 @@
  },
  "size_flagged": [],
  "stalled_rounds": 0,
- "state": "author",
+ "state": "stopped",
  "trend": [
   {
    "applied": 2,
@@ -628,6 +675,14 @@
    "declined": 0,
    "new_low": null,
    "round": 1,
+   "unsettled": 0
+  },
+  {
+   "applied": 0,
+   "blocking": 0,
+   "declined": 0,
+   "new_low": true,
+   "round": 2,
    "unsettled": 0
   }
  ],
