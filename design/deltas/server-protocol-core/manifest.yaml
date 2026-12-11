@@ -422,16 +422,20 @@ held:
     - server-protocol-core
     Cargo.lock:
     - server-protocol-core
+    - server-mdns-responder
     Cargo.toml:
     - server-protocol-core
+    - server-mdns-responder
     src/cli.rs:
     - server-protocol-core
+    - server-mdns-responder
     src/config.rs:
     - server-protocol-core
     src/http.rs:
     - server-protocol-core
     src/main.rs:
     - server-protocol-core
+    - server-mdns-responder
     src/protocol.rs:
     - server-protocol-core
     src/service.rs:
