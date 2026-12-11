@@ -66,3 +66,23 @@ The gate recorded these clarifications instead of running a fix pass for them: t
 - 2026-12-11 · round 00 conductor — Commit ab52eaa 'server-mdns-responder round 00: toolchain baseline (T-gates)', staged by explicit path (git add -- <summary>); pre-commit design-lint reported 'clean'; no --no-verify, no core.hooksPath change; 1 file changed, 30 insertions(+), 10 deletions(-). No held-delta claim was hit.
 - 2026-12-11 · round 00 conductor — Coverage artefacts stay untracked: coverage.json (11,791,465 bytes, repo root, gitignored) and target/ are ignored; no scratch files remain in the worktree.
 - 2026-12-11 · round 00 conductor — Design-vs-intent: nothing to flag. This round carries no feature requirement ID (RQ-SRV-012/T-gates is the route), and the intent's coverage demand (TXT without socket, degraded startup) belongs to later rounds.
+- 2026-12-11 · round 01 conductor — All seven gates green; pre-commit design-lint refused the commit on a stale verify count in implementation.md (1 -> 2 once tests/selftest_discovery.rs was added).
+- 2026-12-11 · round 01 conductor — Remedy for the root: gate.py --repair-review, then re-dispatch a round-01 conductor to commit the already-green implementation.
+- 2026-12-11 · round 01 conductor — Design edit staged: implementation.md verify count 1 -> 2 and trunk framing; no other design text touched.
+- 2026-12-11 · round 01 conductor — GATES: dep-sync, lint, format-check, type-check, test-baseline (58 unit + 32 conformance + 3 discovery = 93 passing), test/coverage 93.00% overall, coverage-per-file lowest net.rs 86.14% — all green with LLVM_COV/LLVM_PROFDATA/LLVM_COV_FLAGS exported.
+- 2026-12-11 · round 01 conductor — No test skipped on this host: T-selftest-active observed ACTIVE multicast; T-query-multicast exchanged real queries/replies on lo0.
+- 2026-12-11 · round 01 conductor — Row -> test map: all 22 Testing Plan rows have a test whose name carries the row id (T-txt-order/test_T_txt_order ... T-gates/test_T_gates).
+- 2026-12-11 · round 01 conductor — T-responder-lifecycle black-box passes end to end: starts mapfi-server serve on a free port, reads 'listening on', receives announcement with matching SRV port, SIGINT, exit 0, goodbye at TTL 0.
+- 2026-12-11 · round 01 conductor — Deviations from the letter of the design: MdnsResponder type and ResponderHandle, group parameter on send_to_group, Observations.txt, bind_multicast as a free function — all recorded in gaps[].
+- 2026-12-11 · round 01 conductor — Configured name heuristic: Config.name is always resolved; a name equal to the sanitised host name is treated as unconfigured (instance MapFi-<host label>).
+- 2026-12-11 · round 01 conductor — Cargo.toml adds if-addrs 0.16.0 and socket2 0.6.6; no libc/pktinfo (arrival interface derived from source address).
+- 2026-12-11 · round 01 conductor — Files confirmed on disk: src/discovery.rs 62249 b, src/discovery/records.rs 18837 b, src/discovery/net.rs 16663 b, tests/selftest_discovery.rs 13679 b, src/cli.rs 33390 b, src/main.rs 310 b, Cargo.toml 950 b, Cargo.lock 29110 b.
+- 2026-12-11 · round 01 conductor (resume) — Resume after scoped repair-review: no pa-incremental.md scope, genuine first implementation; no code or design-logic edits, only staged repaired implementation.md and committed.
+- 2026-12-11 · round 01 conductor (resume) — Gates re-run green: 93 tests passing, 93.18% overall (3608/3872), lowest file net.rs 85.84%; variance from previous 93.00% is run-to-run.
+- 2026-12-11 · round 01 conductor (resume) — Commit refusal #1 was design-lint's index/worktree staging guard on manifest.yaml (repair bookkeeping), not a finding or held claim; staged that path per the hook's remedy.
+- 2026-12-11 · round 01 conductor (resume) — Commit a05742b 'server-mdns-responder round 01: in-process mDNS responder and selftest (RQ-SRV-010, RQ-SRV-011, RQ-SRV-012)' — 10 files, 3570 insertions, 13 deletions; design-lint clean at commit.
+- 2026-12-11 · round 01 conductor (resume) — Repaired implementation.md names all three tests in tests/selftest_discovery.rs and gives CARGO_BIN_EXE_mapfi-server as the reason lifecycle needs an integration test; verify count 2 holds.
+- 2026-12-11 · round 01 conductor (resume) — No round summary file (ROUND-01 Summary column is '—'); no files written this round; coverage.json and target/ remain gitignored.
+- 2026-12-11 · round 01 conductor (resume) — All 22 Testing Plan row ids matched to test names; nothing unproven by naming.
+- 2026-12-11 · round 01 conductor (resume) — git status clean after commit; no --no-verify, no hooksPath change, no subagent dispatched.
+- 2026-12-11 · round 01 conductor (resume) — No new design gap while re-running gates; gaps[] empty on resume.
