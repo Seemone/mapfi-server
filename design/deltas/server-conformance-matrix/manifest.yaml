@@ -1,12 +1,19 @@
 id: server-conformance-matrix
 title: Golden vectors, contract tests and cross-OS CI matrix
-priority: medium
+priority: high
+lane: full
 maturity: intent
 baseline: 64f5aa04a18c703f04e60cf344db2cf5531a11b0
 footprint:
-  assumes: []
-  changes: []
-dev_rules: []
+  assumes: [RQ-SRV-002, RQ-SRV-003, RQ-SRV-004, RQ-SRV-010, RQ-SRV-012]
+  changes:
+    - id: RQ-SRV-020
+      op: add
+    - id: RQ-SRV-021
+      op: add
+    - id: RQ-SRV-022
+      op: add
+dev_rules: [rust-developer]
 project_standards: []
 pins:
   harness: opencode
