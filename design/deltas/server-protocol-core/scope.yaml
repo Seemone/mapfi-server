@@ -1,0 +1,74 @@
+version: 1
+items:
+  O1:
+    status: closed
+    kind: outcome
+    text: One binary serves `/v1/hello`, `/v1/ping` and `/v1/download` with the exact statuses, headers,
+      JSON fields and byte rules of INTERFACE.md §3–§4.
+    flagged: []
+    routes: []
+  O2:
+    status: unanswered
+    kind: outcome
+    text: A stable `server_id` and all config live in a cross-platform config directory with the documented
+      precedence; no client data is stored or logged.
+    flagged:
+    - all
+    routes: []
+  O3:
+    status: unanswered
+    kind: outcome
+    text: The deterministic xorshift64* payload matches the golden vectors, byte parsing clamps and rejects
+      as specified, and every error response carries the envelope and echoed protocol header.
+    flagged:
+    - every
+    routes: []
+  O4:
+    status: closed
+    kind: outcome
+    text: '`mapfi-server selftest` starts an ephemeral listener, exercises the endpoints and prints the
+      JSON conformance report.'
+    flagged: []
+    routes: []
+  D1:
+    status: closed
+    kind: decision
+    text: 'Rust stable 1.85 with cargo, clippy, rustfmt and cargo-llvm-cov — another toolchain rejected:
+      the developer rule was smoke-tested on these · accepted'
+    flagged: []
+    routes: []
+  D2:
+    status: closed
+    kind: decision
+    text: 'Full lane — a single-round light lane rejected: multiple independent requirements in a greenfield
+      subsystem · accepted'
+    flagged: []
+    routes: []
+  D3:
+    status: closed
+    kind: decision
+    text: '`INTERFACE.md` is the sole wire source of truth — re-deriving behaviour from the old Python
+      server rejected: no such code exists in this repo · accepted'
+    flagged: []
+    routes: []
+  C1:
+    status: closed
+    kind: constraint
+    text: INTERFACE.md §3–§7 bind the wire behaviour; §10 portability rules bind the implementation (no
+      OS utility, daemon, hardcoded path or privileged install).
+    flagged: []
+    routes: []
+  C2:
+    status: closed
+    kind: constraint
+    text: 'Rust developer gates must be green: clippy `-D warnings`, rustfmt, `cargo check`, tests, >=80%
+      overall and >=70% per-file coverage.'
+    flagged: []
+    routes: []
+  C3:
+    status: closed
+    kind: constraint
+    text: No measurement or client data in config or logs.
+    flagged: []
+    routes: []
+pm_questions: []

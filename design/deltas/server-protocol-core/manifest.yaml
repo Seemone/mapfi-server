@@ -2,22 +2,44 @@ id: server-protocol-core
 title: v1 HTTP protocol core, config and selftest
 priority: high
 lane: full
-maturity: intent
+maturity: draft
 baseline: 64f5aa04a18c703f04e60cf344db2cf5531a11b0
 footprint:
   assumes: []
   changes:
-    - id: RQ-SRV-001
-      op: add
-    - id: RQ-SRV-002
-      op: add
-    - id: RQ-SRV-003
-      op: add
-    - id: RQ-SRV-004
-      op: add
-    - id: RQ-SRV-005
-      op: add
-dev_rules: [rust-developer]
+  - id: RQ-SRV-001
+    op: add
+  - id: RQ-SRV-002
+    op: add
+  - id: RQ-SRV-003
+    op: add
+  - id: RQ-SRV-004
+    op: add
+  - id: RQ-SRV-005
+    op: add
+surface:
+- ./Cargo.toml
+- ./Cargo.lock
+- src/main.rs
+- main
+- src/config.rs
+- load_config
+- Config
+- src/protocol.rs
+- parse_bytes
+- payload
+- src/service.rs
+- hello
+- ping
+- download
+- src/http.rs
+- router
+- src/cli.rs
+- serve
+- selftest
+- build_selftest_report
+dev_rules:
+- rust-developer
 project_standards: []
 pins:
   harness: opencode
@@ -34,3 +56,10 @@ facts: v1
 stacked_on: roadmap:server-m1
 premises: required
 greenfield: true
+authoring:
+  mode: fresh
+  question_rounds: 0
+  dispatch:
+    verified: true
+    model: smartrouter/hy4-flash
+    label: Author server-protocol-core delta
