@@ -8,6 +8,11 @@ jobs:
   design: 3
   apply: 2
 stall_minutes: 60.0
-deltas: []
+deltas:
+- slug: server-protocol-core
+  after: []
+  lane: full
+  serves:
+  - RO-1
 preflight:
   state: pending
