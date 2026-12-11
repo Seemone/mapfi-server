@@ -1,12 +1,12 @@
 # Delta Requirements: In-process pure-Rust mDNS responder
 
-Greenfield: the trunk has no Rust source tree or server implementation to
-re-derive from <!-- env: ENV-004 -->. The frozen normative baseline is
+The trunk already holds the `server-protocol-core` Rust server, which this
+delta extends <!-- env: ENV-004 -->. The frozen normative baseline is
 `INTERFACE.md` v1.1.0 §2, §8, §10, §11 and §15; there is no baseline requirement
 to modify. The host has a Rust 1.85 toolchain with coverage prerequisites
 <!-- env: ENV-005 -->; other Tier-1 targets are assumed
 <!-- env: ENV-006 -->. Config and stable `server_id` are supplied by
-the roadmap sibling `server-protocol-core` (`RQ-SRV-001`).
+that sibling's `RQ-SRV-001`.
 
 ## Added
 
@@ -26,13 +26,18 @@ the roadmap sibling `server-protocol-core` (`RQ-SRV-001`).
   {#F-SMR-identity-source}. The DNS instance name follows `INTERFACE.md`
   §2.1/§2.4: `MapFi-` followed by the host label, with a non-empty configured
   `name` overriding it; the host label is this host's name read through a
-  cross-platform crate, lowercased and sanitised to one DNS label, and it names
-  the SRV target, the A owner and the AAAA owner with the `.local.` suffix
-  {#F-SMR-host-label}. Instance names are printable UTF-8 with control
+  cross-platform crate, lowercased and sanitised to one DNS label: each character
+  outside `[a-z0-9-]` becomes `-`, runs of `-` are collapsed and leading or
+  trailing `-` trimmed, the result is truncated on a character boundary to at
+  most [[F-SMR-instance-max]] bytes, and an empty result becomes `mapfi-server`
+  — so the instance name is `MapFi-` followed by that lowercase label and the
+  SRV target, A owner and AAAA owner carry the same lowercase label with the
+  `.local.` suffix {#F-SMR-host-label}. Instance names are printable UTF-8 with control
   characters stripped and truncated on a UTF-8 character boundary to at most
   [[F-SMR-instance-max]] bytes; a base that sanitises to empty becomes
-  `MapFi-server`, a configured TXT `name` that is left empty or still carries a
-  control character is omitted, and before a conflict suffix is appended the
+  `MapFi-server`, a configured TXT `name` that is left empty, still carries a
+  control character, or exceeds [[F-SMR-instance-max]] bytes is omitted, and
+  before a conflict suffix is appended the
   base is re-truncated so base plus suffix stays within
   [[F-SMR-instance-max]] bytes {#F-SMR-instance-sanitize}. SRV carries priority
   [[F-SMR-srv-priority]], weight [[F-SMR-srv-weight]] and the port the HTTP
@@ -45,10 +50,11 @@ the roadmap sibling `server-protocol-core` (`RQ-SRV-001`).
   optional). A QU-unset query is answered with a multicast reply carrying the
   matching owned records to [[F-SMR-v4-group]] or [[F-SMR-v6-group]] on the
   interface the query arrived on; when the QU bit is set the reply is unicast to
-  the query source address and port {#F-SMR-qu-unicast}. Link-local, loopback
-  and APIPA ([[F-SMR-apipa]]*) addresses are omitted unless they are the only
-  usable addresses, and a record is never announced on an interface from which
-  its address is not reachable {#F-SMR-address-filter}.
+  the query source address and port {#F-SMR-qu-unicast}. On each interface,
+  link-local, loopback and APIPA ([[F-SMR-apipa]]*) addresses are omitted unless
+  that interface offers no address of a preferred class, and a record is never
+  announced on an interface from which its address is not reachable
+  {#F-SMR-address-filter}.
   - **Tags**: `mdns`, `records`, `wire`
   - **Falsifier**: a responder that orders TXT by insertion, hardcodes the SRV
     port or answers a query for a name it does not own passes a "records
@@ -57,8 +63,10 @@ the roadmap sibling `server-protocol-core` (`RQ-SRV-001`).
 
 - **RQ-SRV-011** Before announcing, the responder probes the chosen instance
   name [[F-SMR-probe-count]] times [[F-SMR-probe-gap]] ms apart; a conflicting
-  claim appends `-2`, `-3`, … and re-probes up to [[F-SMR-conflict-attempts]]
-  attempts, and exhaustion logs a clear error and continues in HTTP-only mode
+  claim appends `-2`, `-3`, … and re-probes, trying up to
+  [[F-SMR-conflict-attempts]] candidate names (the base, then `-2` … `-10`)
+  with [[F-SMR-probe-count]] probes each, and exhaustion logs a clear error and
+  continues in HTTP-only mode
   for the rest of the run, without a further name probe
   {#F-SMR-conflict-fallback}. It sends [[F-SMR-announce-count]] unsolicited
   announcements [[F-SMR-announce-gap]] s apart, refreshes every
@@ -78,10 +86,12 @@ the roadmap sibling `server-protocol-core` (`RQ-SRV-001`).
 
 - **RQ-SRV-012** Multicast availability is decided at runtime by one capability
   observation, not by compile-time OS checks [[F-SMR-runtime-detect]]: the
-  process binds a UDP socket on [[F-SMR-mdns-port]] with address reuse so it
+  process binds a UDP socket on [[F-SMR-mdns-port]] with `SO_REUSEADDR` on every
+  platform and `SO_REUSEPORT` on Unix so it
   coexists with a live listener, joins [[F-SMR-v4-group]] and [[F-SMR-v6-group]]
   on each eligible interface, and sends one datagram through a joined group with
-  multicast loopback enabled and receives its own looped-back copy, so a
+  multicast loopback enabled and receives its own looped-back copy under a
+  socket timeout of [[F-SMR-socket-timeout]], so a
   successful observation needs no external peer and a receive timeout is the
   only receive-failure case. If the bind, join, send or receive fails, multicast is
   unavailable: the server stays up serving HTTP, logs a clear diagnostic and
@@ -93,9 +103,15 @@ the roadmap sibling `server-protocol-core` (`RQ-SRV-001`).
   the TXT strings of `RQ-SRV-010` against the golden order without a socket,
   delivering `INTERFACE.md` §10's selftest TXT check {#F-SMR-selftest-txt}.
   Exiting, refusing to start or dropping the HTTP listener on an unusable
-  multicast path is not an allowed outcome; while degraded the observation is
+  multicast path is not an allowed outcome; starting the responder never fails
+  the server — a failure to spawn its thread is logged and HTTP service
+  continues — and while degraded the observation is
   retried at each [[F-SMR-refresh]] tick and a success leaves the degraded state
-  {#F-SMR-bind-fallback}.
+  {#F-SMR-bind-fallback}. `selftest` keeps `RQ-SRV-005`'s "needs no mDNS
+  responder, no UDP 5353 bind and no OS utility" true in this delta: it does run
+  this observation, but a failed bind is a passing degraded check rather than a
+  failure, and the TXT construction `RQ-SRV-005` defers is delivered by the `txt`
+  check above.
   - **Tags**: `fallback`, `diagnostics`, `selftest`
   - **Falsifier**: a server that exits when multicast is unusable, or a selftest
     with no distinct `discovery` entry, or one reporting `active` while the
@@ -105,7 +121,7 @@ the roadmap sibling `server-protocol-core` (`RQ-SRV-001`).
 
 ## Modified (overrides baseline)
 
-None — greenfield; no baseline requirement exists.
+None — this delta only adds; no baseline requirement exists.
 
 ## Removed
 

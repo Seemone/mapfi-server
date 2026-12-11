@@ -2,8 +2,8 @@
 
 ## What Changed
 
-- Skeleton crate files adopted from the `rust-developer` Baseline so all six
-  gates read green <!-- env: ENV-005 -->.
+- Skeleton crate files adopted from the earlier roadmap member (`rust-developer`
+  Baseline) so all six gates read green <!-- env: ENV-005 -->.
 - The host's LLVM coverage binaries are exported through the rule's environment
   variables before the coverage gate runs <!-- env: ENV-005 -->.
 

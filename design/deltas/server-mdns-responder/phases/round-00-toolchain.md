@@ -8,11 +8,11 @@
 
 - Requirement IDs: no feature requirement; this round adopts the `rust-developer`
   Baseline so `T-gates` can read green <!-- env: ENV-005 -->.
-- Deliverables: `Cargo.toml` with edition 2021 and rust-version 1.85, committed
-  `Cargo.lock`, a minimal compiling entry point <!-- planned-artifact -->,
-  `.gitignore` for build and coverage artefacts, and the LLVM coverage
-  environment documented for this host. These come from the same Baseline the
-  earlier roadmap member adopted; they are not a second crate.
+- Deliverables: the trunk's existing `Cargo.toml` (edition 2021, rust-version
+  1.85), committed `Cargo.lock`, `src/main.rs`, `.gitignore` for build and
+  coverage artefacts, and the LLVM coverage environment documented for this
+  host. These come from the earlier roadmap member's Baseline; this delta
+  extends that crate and adds no second one.
 - Depends on: none.
 - `coverage-per-file` enforces the `rust-developer` floor of 70 per file, zero-measurable-line files exempt; the `test` gate enforces `--fail-under-lines 80` overall.
 
@@ -35,11 +35,11 @@
 | `Cargo.toml` | edition, MSRV, dependencies | — | `cargo` |
 | `Cargo.lock` | locked dependency resolution | — | `cargo --locked` |
 | `.gitignore` | ignore build and coverage artefacts | — | `git` |
-| minimal entry point <!-- planned-artifact --> | compiles the skeleton | `main` | `cargo run` |
+| `src/main.rs` | compiles the skeleton | `main` | `cargo run` |
 
 ## Round Data Changes
 
-None — this round establishes the toolchain skeleton only.
+None — the toolchain skeleton already exists; this round records it.
 
 ## Round Tests
 
