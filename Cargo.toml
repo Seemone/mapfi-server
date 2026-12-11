@@ -1,0 +1,11 @@
+[package]
+name = "mapfi-server"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+description = "MapFi measurement server: v1 HTTP protocol core, config and selftest"
+publish = false
+
+[dependencies]
+
+[workspace]

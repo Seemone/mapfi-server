@@ -11,3 +11,11 @@ design/.applying.d/
 **/design/.applying.d/
 .gate/
 .opencode/agent/pa-*.md
+
+# Rust build output
+/target/
+# Coverage artefacts
+/coverage.json
+*.profraw
+*.profdata
+lcov.info
