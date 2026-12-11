@@ -3,17 +3,16 @@
 Route ids are `<item>.<k>`. Sources are the frozen contract (`INTERFACE.md`
 v1.1.0 §2, §8, §10, §11, §15) or the intent. `carried_by` names a requirement
 of this delta; `gated_by` names a row of `implementation.md`'s Testing Plan.
-Greenfield: no trunk requirement carries any route
-<!-- env: ENV-004 -->. The `server_id` and config contract come from the
-read-only sibling design `server-protocol-core` (`RQ-SRV-001`), relied on
-read-only.
+The existing `server-protocol-core` implementation carries no discovery route
+<!-- env: ENV-004 -->; its `server_id` and config contract are relied on
+read-only (`RQ-SRV-001`).
 
 ## O1
 
 | route id | route | source | must | carried_by | gated_by |
 |---|---|---|---|---|---|
 | O1.1 | TXT construction and exact ordering | INTERFACE.md §2.2, §15.2 | strings in [[F-SMR-txt-order]] order with the [[F-SMR-txt-v]]/[[F-SMR-txt-proto]] literals, [[F-SMR-id-hex]]-char `id`, optional `name`, under [[F-SMR-txt-max]], with no socket | RQ-SRV-010 | T-txt-order |
-| O1.2 | Identity source for TXT `id` and DNS instance name | intent Footprint "Relies on"; INTERFACE.md §2.1, §2.4 | TXT `id` is the persisted `server_id`; the instance name follows INTERFACE.md (`MapFi-<hostname>`, config `name` override) and is stable across restarts; TXT `name` stays independent | RQ-SRV-010 | T-identity-source |
+| O1.2 | Identity source for TXT `id` and DNS instance name | intent Footprint "Relies on"; INTERFACE.md §2.1, §2.4 | TXT `id` is the persisted `server_id`; the DNS instance name follows INTERFACE.md (`MapFi-<hostname>`, config `name` override) and is stable across restarts; TXT `name` stays independent | RQ-SRV-010 | T-identity-source |
 | O1.3 | PTR/SRV/TXT/A/AAAA shapes, TTL and cache-flush bits | INTERFACE.md §2.3 | one set of owned records at [[F-SMR-ttl]] with PTR false and the rest true; the SRV target and the A/AAAA owner are the host label + `.local.`; SRV carries the bound port; AAAA without a scope index; own names only | RQ-SRV-010 | T-record-shapes |
 | O1.4 | Per-interface address eligibility | INTERFACE.md §2.3, §10 P-3 | link-local, loopback and [[F-SMR-apipa]] addresses omitted unless they are the only usable ones, and no record announced on an unreachable interface | RQ-SRV-010 | T-address-filter, T-no-spoofing |
 | O1.5 | Instance-name sanitisation and truncation | INTERFACE.md §2.4 step 1 | printable UTF-8, control characters stripped, truncated to [[F-SMR-instance-max]] bytes before probing | RQ-SRV-010 | T-instance-sanitize |
@@ -23,9 +22,9 @@ read-only.
 
 | route id | route | source | must | carried_by | gated_by |
 |---|---|---|---|---|---|
-| O2.1 | Probing and conflict suffixes | INTERFACE.md §2.4 steps 2–4 | [[F-SMR-probe-count]] probes [[F-SMR-probe-gap]] ms apart, `-2`/`-3` suffixes, up to [[F-SMR-conflict-attempts]] attempts, then HTTP-only on exhaustion | RQ-SRV-011 | T-probe-conflict |
+| O2.1 | Probing and conflict suffixes | INTERFACE.md §2.4 steps 2–4 | [[F-SMR-probe-count]] probes [[F-SMR-probe-gap]] ms apart, `-2`/`-3` suffixes, up to [[F-SMR-conflict-attempts]] candidate names, then HTTP-only on exhaustion | RQ-SRV-011 | T-probe-conflict |
 | O2.2 | Startup announcements and periodic refresh | INTERFACE.md §2.3 | [[F-SMR-announce-count]] announcements [[F-SMR-announce-gap]] s apart, then refresh every [[F-SMR-refresh]] s | RQ-SRV-011 | T-announce-refresh |
-| O2.3 | Refresh on interface/IP change | INTERFACE.md §2.3, §8.3 | an injected interface/IP change triggers an immediate announcement, not the periodic timer | RQ-SRV-011 | T-interface-change |
+| O2.3 | Refresh on interface/IP change | INTERFACE.md §2.3, §8.3 | an interface/IP change — detected by re-enumerating at each refresh tick — triggers an immediate announcement, not the periodic timer | RQ-SRV-011 | T-interface-change |
 | O2.4 | Goodbye on clean shutdown | INTERFACE.md §2.3, §10 P-8 | all owned records at TTL [[F-SMR-goodbye-ttl]] on every announced interface | RQ-SRV-011 | T-goodbye |
 | O2.5 | Cross-platform interface enumeration | INTERFACE.md §10 P-3 | enumeration through a portable API; no `/proc/net/*`, hand-rolled ioctl or OS-specific API in shared code | RQ-SRV-011 | T-no-os-utility |
 
@@ -67,10 +66,10 @@ read-only.
 | route id | route | source | must | carried_by | gated_by |
 |---|---|---|---|---|---|
 | C1.1 | No cross-interface spoofing | INTERFACE.md §2.3; intent C1 | no record is announced on an interface it is not reachable from | RQ-SRV-010 | T-no-spoofing |
-| C1.2 | Address filtering | INTERFACE.md §2.3; intent C1 | link-local, loopback and APIPA are omitted unless they are the only usable addresses | RQ-SRV-010 | T-address-filter |
+| C1.2 | Address filtering | INTERFACE.md §2.3; intent C1 | on each interface, link-local, loopback and APIPA are omitted unless that interface offers no address of a preferred class | RQ-SRV-010 | T-address-filter |
 | C1.3 | SRV advertises the actual bound port | INTERFACE.md §2.5; intent C1 | SRV carries the port the HTTP listener bound, including an OS-assigned port | RQ-SRV-010 | T-srv-port |
 | C1.4 | QU queries answered unicast | INTERFACE.md §2.3; intent C1 | a QU query is answered to the query source address and port only | RQ-SRV-010 | T-qu-unicast |
-| C1.5 | Foreign-name queries unanswered | INTERFACE.md §2.3; intent C1 | a query for a name the server does not own gets no answer; owned names match case-insensitively | RQ-SRV-010 | T-query-multicast |
+| C1.5 | Foreign-name queries unanswered | INTERFACE.md §2.3; intent C1 | a query for a name the server does not own gets no answer; owned names match case-insensitively, which T-query-multicast checks with a mixed-case owned name | RQ-SRV-010 | T-query-multicast |
 
 ## C2
 

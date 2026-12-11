@@ -2,7 +2,52 @@ id: server-mdns-responder
 title: In-process pure-Rust mDNS responder
 priority: high
 lane: full
-maturity: golden
+maturity: applying
+repair:
+- date: '2026-12-11'
+  sha: afbbde339a3b905f
+  repaired_from: 17b85cc3ab9b7539
+applying:
+  date: '2026-12-11'
+  rounds: 2
+  closed_at: '2026-12-11T19:24:01Z'
+  apply_review_path: full
+  review_record:
+    findings:
+      R1-1: 1797016048
+      R1-2: 1797016048
+      R1-3: 1797016048
+      R1-4: 1797016048
+      R1-5: 1797016048
+      R1-6: 1797016048
+      R1-7: 1797016048
+      R1-8: 1797016048
+      R1-9: 1797016048
+      R1-10: 1797016048
+      R1-11: 1797016048
+      R1-12: 1797016048
+      R1-13: 1797016048
+      R1-14: 1797016048
+      R1-15: 1797016048
+      R1-16: 1797016048
+      R1-17: 1797016048
+      R1-18: 1797016048
+      R1-19: 1797016048
+      R1-20: 1797016048
+      R1-21: 1797016048
+      R1A-1: 1797016048
+      R1A-2: 1797016048
+      R2-1: 1797017040
+      R2-2: 1797017040
+      R2-3: 1797017040
+      R2A-1: 1797017040
+      R2A-2: 1797017040
+    intent_findings: []
+    intent:
+      top: 558fd7abc9fd5fe3
+      amendments: 0
+      amendments_sha: e3b0c44298fc1c14
+  sha: 17b85cc3ab9b7539
 review:
   rounds: 3
   lane: full
@@ -248,8 +293,8 @@ review:
       round: 2
     R2-3:
       outcome: fixed
-      reason: T-selftest-degraded now induces the failure on the Unix gate host with a holder that never
-        sets address reuse, and states why Windows cannot induce it; no new mechanism added.
+      reason: T-selftest-degraded now induces the failure in-process through a MulticastStatus
+        with ok false, because no holder can be installed on the macOS gate host; no new mechanism added.
       round: 2
     R2-4:
       outcome: fixed
@@ -293,8 +338,15 @@ surface:
 - build_txt
 - build_records
 - eligible_addresses
+- Interface
+- hostname
 - bind_multicast
 - eligible_interfaces
+- MulticastSockets
+- Received
+- send_to_group
+- observe_multicast
+- MulticastStatus
 - degraded_status
 - run_responder
 - discovery
@@ -323,3 +375,90 @@ authoring:
     verified: true
     model: smartrouter/hy4-flash
     label: Author mdns responder delta
+effort:
+  started: 2026-12-11T18:49:08+00:00
+  pre_impl: 0dd250a6567adf50ab96d87fc7d741f0850555af
+branch: feature/server-mdns-responder
+apply_authorization: grant e3243d (2/3)
+verify_log:
+  - {round: 0, attempt: 1, coverage: 96.41, coverage_scope: null, result: green, at: '2026-12-11T19:35:34+00:00'}
+  - {round: 1, attempt: 1, coverage: 93.0, coverage_scope: null, result: green, at: '2026-12-11T20:21:32+00:00'}
+escaped_defects:
+  - {round: 0, doc: design/deltas/server-mdns-responder/phases/round-00-toolchain.md,
+  severity: breaks-implementation, summary: 'The coverage-per-file gate carries no
+    sysroot-source exclusion, so on this host it scores Homebrew rustc''s own core/std
+    sources against the 70% per-file floor and reads red for any crate that expands
+    panic! (the command is copied verbatim from the rust-developer rule''s Gate Commands#test
+    and Coverage parsing helper).', what: 'The coverage-per-file gate carries no sysroot-source
+    exclusion, so on this host it scores Homebrew rustc''s own core/std sources against
+    the 70% per-file floor and reads red for any crate that expands panic! (the command
+    is copied verbatim from the rust-developer rule''s Gate Commands#test and Coverage
+    parsing helper).', location: "phases/round-00-toolchain.md#Gate Table \u2014 coverage-per-file;\
+    \ rust-developer.md#Gate Commands/test + Coverage parsing helper", found_by: 'coverage-per-file
+    exit 1: coverage.json contained /private/tmp/rust-20250220-8253-84j5gu/rustc-1.85.0-src/library/core/src/panic.rs
+    (0.00%, 0/4) and .../library/std/src/sys/thread_local/native/mod.rs (81.82%, 9/11)
+    alongside src/*.rs, every one of which is >= 94.82%', class: environmental, at: '2026-12-11T19:35:34+00:00'}
+  - {round: 1, doc: design/deltas/server-mdns-responder/specifications.md, severity: misleads,
+  summary: 'The design says MulticastSockets::recv derives Received.interface from
+    IP_PKTINFO/IPV6_RECVPKTINFO, but socket2 0.6.x exposes no pktinfo helper and the
+    design''s named crates (if-addrs, socket2) cannot enable it without a new libc
+    dependency and unsafe setsockopt.', what: 'The design says MulticastSockets::recv
+    derives Received.interface from IP_PKTINFO/IPV6_RECVPKTINFO, but socket2 0.6.x
+    exposes no pktinfo helper and the design''s named crates (if-addrs, socket2) cannot
+    enable it without a new libc dependency and unsafe setsockopt.', location: 'specifications.md#New
+    surface (MulticastSockets::recv / Received { bytes, from, interface })', found_by: 'net.rs:
+    socket2 0.6.6 offers recvmsg but no set_pktinfo/set_recv_pktinfo and no control-message
+    API; arrival interface is therefore derived from the source address (exact local
+    address first, then same-family interface preferring the source''s scope)', class: environmental,
+  at: '2026-12-11T20:21:32+00:00'}
+  - {round: 1, doc: design/deltas/server-mdns-responder/specifications.md, severity: clarification,
+  summary: 'build_selftest_report must keep its existing signature and append a txt
+    entry built from build_txt, but that signature carries no identity, so the constructed
+    TXT strings had to travel in Observations next to the new discovery field.', what: 'build_selftest_report
+    must keep its existing signature and append a txt entry built from build_txt,
+    but that signature carries no identity, so the constructed TXT strings had to
+    travel in Observations next to the new discovery field.', location: 'specifications.md#Degraded
+    discovery and selftest integration, and #New surface (cli::Observations)', found_by: 'cli.rs:
+    build_selftest_report(&Observations, &ExpectedDigests) cannot reach the persisted
+    server_id or the configured name; Observations gained `txt: Vec<String>` besides
+    `discovery: MulticastStatus`', class: design-internal, at: '2026-12-11T20:21:32+00:00'}
+  - {round: 1, doc: design/deltas/server-mdns-responder/requirements.md, severity: misleads,
+  summary: 'Identity is defined as carrying ''the configured name'', but RQ-SRV-001''s
+    Config only carries the resolved name, which defaults to the sanitised hostname,
+    so a configured name equal to the host name is indistinguishable from no configuration.',
+  what: 'Identity is defined as carrying ''the configured name'', but RQ-SRV-001''s
+    Config only carries the resolved name, which defaults to the sanitised hostname,
+    so a configured name equal to the host name is indistinguishable from no configuration.',
+  location: 'RQ-SRV-010 #F-SMR-identity-source, specifications.md#New surface (Identity)',
+  found_by: 'config.rs: Config{name} is always populated; cli::discovery_identity
+    compares config.name to config::sanitize_name(gethostname) and treats equality
+    as ''not configured''', class: environmental, at: '2026-12-11T20:21:32+00:00'}
+  - {round: 1, doc: design/deltas/server-mdns-responder/implementation.md, severity: misleads,
+  summary: 'The plan says the new test binary holds only T-selftest-active and T-selftest-txt,
+    but T-responder-lifecycle is a CLI row that must start the real binary, so it
+    also lives in tests/selftest_discovery.rs.', what: 'The plan says the new test
+    binary holds only T-selftest-active and T-selftest-txt, but T-responder-lifecycle
+    is a CLI row that must start the real binary, so it also lives in tests/selftest_discovery.rs.',
+  location: implementation.md#Module & File Layout (tests/selftest_discovery.rs note),
+  found_by: 'T-responder-lifecycle needs CARGO_BIN_EXE_mapfi-server plus a SIGINT,
+    which only an integration test can do; a src unit test cannot reach the built
+    binary', class: plan, at: '2026-12-11T20:21:32+00:00'}
+  - {round: 1, doc: design/deltas/server-mdns-responder/implementation.md, severity: clarification,
+  summary: 'The verify probe `find tests -type f | wc -l == 1` was false as soon as
+    the delta created its planned tests/selftest_discovery.rs, so the pre-commit design-lint
+    blocked the round commit until that count was recounted.', what: 'The verify probe
+    `find tests -type f | wc -l == 1` was false as soon as the delta created its planned
+    tests/selftest_discovery.rs, so the pre-commit design-lint blocked the round commit
+    until that count was recounted.', location: implementation.md#Module & File Layout
+    (line 31), found_by: 'pre-commit design-lint: ''[verify] implementation.md:31:
+    claim says 1 but find tests -type f|wc -l returns 2''', class: plan, at: '2026-12-11T20:21:32+00:00'}
+  - {round: 1, doc: design/deltas/server-mdns-responder/specifications.md, severity: clarification,
+  summary: 'send_to_group(&self, iface, packet) cannot express which query group a
+    reply goes to when one interface carries both address families; the implementation
+    adds the group as an explicit parameter.', what: 'send_to_group(&self, iface,
+    packet) cannot express which query group a reply goes to when one interface carries
+    both address families; the implementation adds the group as an explicit parameter.',
+  location: 'specifications.md#New surface (MulticastSockets::send_to_group)', found_by: 'discovery.rs
+    reply path must send a v4 query''s answer to 224.0.0.251 and a v6 query''s answer
+    to ff02::fb on the same interface, and announcements go to both groups', class: design-internal,
+  at: '2026-12-11T20:21:32+00:00'}
