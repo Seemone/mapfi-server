@@ -20,5 +20,12 @@ deltas:
   lane: full
   serves:
   - RO-2
+- slug: server-conformance-matrix
+  after:
+  - server-protocol-core
+  - server-mdns-responder
+  lane: full
+  serves:
+  - RO-3
 preflight:
   state: pending
