@@ -2,7 +2,7 @@
 name: server-m1
 order: 1
 hold: false
-status: running
+status: approved
 rounds: 12
 jobs:
   design: 3
@@ -28,7 +28,10 @@ deltas:
   serves:
   - RO-3
 approved_scope: roadmap:546b3637ff7ffd1b
-run: server-m1-20261211134241
 preflight:
-  state: requested
-  at: '2026-12-11T13:42:40'
+  state: done
+  run: server-m1-20261211134241
+  at: '2026-12-11T14:59:30'
+  flagged: []
+  questions: 2
+  missing: []
