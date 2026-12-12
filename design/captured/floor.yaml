@@ -1,3 +1,3 @@
 # product-architect: outside changes older than this commit are not asked for (docs/specs/2026-10-27-outside-changes.md).
-floor: 2302d84e98ea95f7f1257ec88ef5643590470601
-why: adopted at this fold
+floor: 2a3941ff9821e2bdb5d75ff18de8f8bfc88aa5ea
+why: moved past the outside changes already resolved

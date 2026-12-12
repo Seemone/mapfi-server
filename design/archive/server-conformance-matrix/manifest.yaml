@@ -2,7 +2,7 @@ id: server-conformance-matrix
 title: Golden vectors, contract tests and cross-OS CI matrix
 priority: high
 lane: full
-maturity: held
+maturity: merged
 baseline: 8055dbcc96e8ba9b1fbb3ef8630c855f27b56b20
 footprint:
   assumes:
@@ -398,6 +398,9 @@ escaped_defects:
     found_by: 'The row-id-in-test-name convention: any helper would need a row-named test wrapper anyway, and a helper-only entry point would leave T-golden-payload/T-golden-json/T-warmup-streams/T-wiring-binary/T-upstream-wiring unproven.'
     class: design-internal
     at: '2026-12-12T04:35:25+00:00'
+landed:
+  commits:
+  - cac5269d1939da122740f6c48546aa2672345f50
 held:
   branch: roadmap/server-m1
   tip: cbd777dd1f8f36e016941aac44e085d3c5b0d5d6
@@ -431,6 +434,6 @@ held:
   landing_verify:
     ran: []
     unverified: no round-00 gate table in effect
-landed:
-  commits:
-  - cac5269d1939da122740f6c48546aa2672345f50
+  merged: '2026-12-12T04:36:24+00:00'
+  verified: null
+  unverified: no round-00 gate table in effect on the result; each delta was verified by its own apply and again on landing on the roadmap branch
