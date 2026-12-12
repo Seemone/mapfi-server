@@ -1,4 +1,4 @@
-generated_against: dc66c8b6b2f92f821206ccbfb42182365b3f5dcb
+generated_against: 3b6370090ef9e03f3f5a4d6cbc374a30d3823dea
 deltas:
 - id: server-conformance-matrix
   title: Golden vectors, contract tests and cross-OS CI matrix
