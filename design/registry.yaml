@@ -1,9 +1,9 @@
-generated_against: d2b7f338f0fc590f9daf090dd1ecf0346d9ceb1b
+generated_against: dc66c8b6b2f92f821206ccbfb42182365b3f5dcb
 deltas:
 - id: server-conformance-matrix
   title: Golden vectors, contract tests and cross-OS CI matrix
   priority: high
-  maturity: golden
+  maturity: applying
   baseline: 8055dbcc96e8ba9b1fbb3ef8630c855f27b56b20
   flag: clean
   intersecting:

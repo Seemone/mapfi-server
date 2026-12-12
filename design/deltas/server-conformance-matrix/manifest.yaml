@@ -2,7 +2,7 @@ id: server-conformance-matrix
 title: Golden vectors, contract tests and cross-OS CI matrix
 priority: high
 lane: full
-maturity: golden
+maturity: applying
 review:
   rounds: 4
   lane: full
@@ -366,3 +366,8 @@ authoring:
     verified: true
     model: smartrouter/hy4-flash
     label: Author server-conformance-matrix delta
+effort:
+  started: 2026-12-12T03:15:24+00:00
+  pre_impl: dc66c8b6b2f92f821206ccbfb42182365b3f5dcb
+branch: feature/server-conformance-matrix
+apply_authorization: grant e3243d (3/3)
