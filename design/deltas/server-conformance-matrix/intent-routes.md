@@ -5,7 +5,7 @@ One table per intent item. `must` is the one-line condition the design has to me
 ## O1
 | route id | route | source | must | carried_by | gated_by |
 |---|---|---|---|---|---|
-| O1.1 | payload golden vectors from `./INTERFACE.md` §15.1 (first bytes and full-body hash for every listed N) | INTERFACE §15.1 | each vector is asserted against the binary's download body, never against a reimplementation | RQ-SRV-020 | T-golden-payload |
+| O1.1 | payload golden vectors from `./INTERFACE.md` §15.1 (first bytes and full-body hash for every listed N; the sub-`min_bytes` row at generator level) | INTERFACE §15.1 | each vector is asserted — the rows at or above `min_bytes` against the binary's download body, the 16-byte row at generator level — never against a reimplementation | RQ-SRV-020 | T-golden-payload |
 | O1.2 | canonical hello and error JSON from `./INTERFACE.md` §15.2 (field order, sorted capabilities, error envelope) | INTERFACE §15.2 | parsed JSON and exact bytes where stated match the frozen golden | RQ-SRV-020 | T-golden-json |
 | O1.3 | the same fixtures executed on every target in [[F-SCM-tier1-targets]] | intent O1 | endianness/overflow differences on one target fail the matrix rather than being waived | RQ-SRV-021 | T-ci-tier1 |
 
@@ -22,7 +22,7 @@ One table per intent item. `must` is the one-line condition the design has to me
 | route id | route | source | must | carried_by | gated_by |
 |---|---|---|---|---|---|
 | O3.1 | config directory after a full run | INTERFACE §11, §10 P-7 | no measurement or client data under [[F-SCM-no-client-data]] is written there | RQ-SRV-022 | T-no-data-config |
-| O3.2 | stdout, stderr and log sink during the full run | INTERFACE §5 message rules | no measurement or client data under [[F-SCM-no-client-data]] is logged | RQ-SRV-022 | T-no-data-logs |
+| O3.2 | stdout and stderr during the full run (the binary writes no log file) | INTERFACE §5 message rules | no measurement or client data under [[F-SCM-no-client-data]] is logged | RQ-SRV-022 | T-no-data-logs |
 | O3.3 | working directory and other disk artefacts | intent O3 | no new files beyond the stable server id appear under [[F-SCM-no-client-data]] | RQ-SRV-022 | T-no-data-disk |
 
 ## O4

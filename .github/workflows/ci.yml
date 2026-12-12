@@ -1,0 +1,466 @@
+# Cross-OS conformance CI (RQ-SRV-021).
+#
+# One unmodified source tree is built, unit-tested, smoke-tested and coverage
+# gated on every Tier-1 target. Tier-2 BSD targets are best effort and can never
+# fail the run; a restricted-multicast Linux job and a Windows smoke job assert
+# the HTTP-only fallback and the no-elevation first-run path.
+#
+# Every gate below is the `rust-developer` rule's own command. The coverage
+# backend variables are exported explicitly: Homebrew rustc ships no
+# llvm-tools-preview and builds std from a /private/tmp tree that
+# cargo-llvm-cov does not recognise as a sysroot, so LLVM_COV_FLAGS excludes
+# the compiler's own sources from the per-file floor.
+
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: "1"
+  # Applies to llvm-cov export: skip the compiler's own sources (macro
+  # expansions such as panic! are attributed to core/std) and any rustc
+  # sysroot tree, so the per-file floor scores project code only.
+  LLVM_COV_FLAGS: "--ignore-filename-regex (/rustc/|/library/(core|alloc|std|panic_unwind)/|/compiler/rustc)"
+  # Golden identity used by the smoke and selftest assertions.
+  MAPFI_SERVER_ID: "0123456789abcdef0123456789abcdef"
+  MAPFI_NAME: "golden-host"
+  MAPFI_NIC_MBPS: "1000"
+
+jobs:
+  # Tier-1: the contract matrix. Any failure here fails the run.
+  tier1:
+    name: tier1 / ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x86_64-gnu
+            os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+          - name: linux-x86_64-musl
+            os: ubuntu-22.04
+            target: x86_64-unknown-linux-musl
+          - name: linux-aarch64-gnu
+            os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+          - name: macos-x86_64
+            os: macos-13
+            target: x86_64-apple-darwin
+          - name: macos-aarch64
+            os: macos-14
+            target: aarch64-apple-darwin
+          - name: windows-x86_64
+            os: windows-2022
+            target: x86_64-pc-windows-msvc
+    defaults:
+      run:
+        # Git Bash on Windows: GNU timeout is on its PATH there and the gate
+        # commands stay identical across the matrix.
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Rust 1.85 (rust-developer Baseline)
+        uses: dtolnay/rust-toolchain@1.85.0
+        with:
+          components: rustfmt, clippy, llvm-tools-preview
+          targets: ${{ matrix.target }}
+
+      - name: Install target prerequisites and select the target
+        run: |
+          set -euo pipefail
+          case "${{ matrix.target }}" in
+            x86_64-unknown-linux-musl)
+              sudo apt-get update
+              sudo apt-get install -y musl-tools
+              ;;
+          esac
+          if [ "${{ runner.os }}" = "macOS" ]; then
+            # coreutils supplies GNU timeout; gtimeout is the rule's
+            # substitution when timeout is absent.
+            brew install coreutils
+            echo "$(brew --prefix coreutils)/libexec/gnubin" >> "$GITHUB_PATH"
+          fi
+          echo "CARGO_BUILD_TARGET=${{ matrix.target }}" >> "$GITHUB_ENV"
+
+      - name: Export the coverage backend and the timeout/python shims
+        run: |
+          set -euo pipefail
+          host=$(rustc -vV | sed -n 's/^host: //p')
+          sysroot=$(rustc --print sysroot)
+          sysroot=${sysroot//\\//}
+          cov="$sysroot/lib/rustlib/$host/bin/llvm-cov"
+          prof="$sysroot/lib/rustlib/$host/bin/llvm-profdata"
+          if [ -e "$cov.exe" ]; then
+            cov="$cov.exe"
+            prof="$prof.exe"
+          fi
+          if [ ! -e "$cov" ] || [ ! -e "$prof" ]; then
+            if command -v brew >/dev/null 2>&1; then
+              brew install llvm
+              prefix=$(brew --prefix llvm)
+              cov="$prefix/bin/llvm-cov"
+              prof="$prefix/bin/llvm-profdata"
+            fi
+          fi
+          if [ ! -e "$cov" ] || [ ! -e "$prof" ]; then
+            echo "no usable llvm-cov/llvm-profdata backend" >&2
+            exit 1
+          fi
+          {
+            echo "LLVM_COV=$cov"
+            echo "LLVM_PROFDATA=$prof"
+          } >> "$GITHUB_ENV"
+
+          mkdir -p "$RUNNER_TEMP/bin"
+          # macOS: substitute gtimeout when GNU timeout is absent.
+          if ! command -v timeout >/dev/null 2>&1; then
+            command -v gtimeout >/dev/null 2>&1 || {
+              echo "timeout and gtimeout are both absent" >&2
+              exit 1
+            }
+            printf '#!/usr/bin/env bash\nexec gtimeout "$@"\n' > "$RUNNER_TEMP/bin/timeout"
+            chmod +x "$RUNNER_TEMP/bin/timeout"
+          fi
+          # Windows Git Bash may only expose `python`, while the rule's
+          # env-verify and the coverage helper call python3.
+          if ! command -v python3 >/dev/null 2>&1 && command -v python >/dev/null 2>&1; then
+            printf '#!/usr/bin/env bash\nexec python "$@"\n' > "$RUNNER_TEMP/bin/python3"
+            chmod +x "$RUNNER_TEMP/bin/python3"
+          fi
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: env-verify (rust-developer)
+        run: |
+          stops=()
+          warns=()
+          for t in cargo rustc cargo-clippy cargo-fmt cargo-llvm-cov timeout python3; do
+            command -v "$t" >/dev/null 2>&1 || stops+=("$t is not on PATH")
+          done
+          if command -v rustc >/dev/null 2>&1; then
+            v=$(rustc --version | awk '{print $2}')
+            [ "$(printf '1.85.0\n%s\n' "$v" | sort -V | head -1)" = 1.85.0 ] || stops+=("rustc $v is below MSRV 1.85")
+            host=$(rustc -vV | sed -n 's/^host: //p')
+            sysroot=$(rustc --print sysroot)
+            if [ ! -x "$sysroot/lib/rustlib/$host/bin/llvm-cov" ] || [ ! -x "$sysroot/lib/rustlib/$host/bin/llvm-profdata" ]; then
+              if [ -z "${LLVM_COV:-}" ] || [ -z "${LLVM_PROFDATA:-}" ]; then
+                stops+=("llvm-tools-preview is absent from $sysroot: rustup component add llvm-tools-preview, or export LLVM_COV and LLVM_PROFDATA")
+              elif [ ! -x "$LLVM_COV" ] || [ ! -x "$LLVM_PROFDATA" ]; then
+                stops+=("LLVM_COV/LLVM_PROFDATA do not point to executables")
+              fi
+            fi
+          fi
+          if [ ${#stops[@]} -gt 0 ]; then printf '%s\n' "${stops[@]}"; exit 1; fi
+          printf '%s\n' "${warns[@]}"
+
+      - name: dep-sync
+        run: cargo fetch --locked
+
+      - name: lint
+        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+
+      - name: format-check
+        run: cargo fmt --all -- --check
+
+      - name: type-check
+        run: cargo check --workspace --all-targets --all-features --locked
+
+      - name: test-baseline
+        run: timeout 300s cargo test --workspace --locked --quiet
+
+      - name: test
+        run: timeout 300s cargo llvm-cov --workspace --locked --json --output-path coverage.json --fail-under-lines 80
+
+      - name: coverage-per-file
+        run: |
+          python3 - <<'PY'
+          import json
+          import sys
+
+          THRESHOLD = 70.0
+          with open("coverage.json", encoding="utf-8") as f:
+              report = json.load(f)
+
+          failures = []
+          for group in report.get("data", []):
+              for entry in group.get("files", []):
+                  lines = entry.get("summary", {}).get("lines", {})
+                  count = lines.get("count", 0)
+                  if not count:
+                      continue
+                  percent = float(lines.get("percent") or 100.0 * lines.get("covered", 0) / count)
+                  if percent + 1e-9 < THRESHOLD:
+                      failures.append((entry.get("filename", "?"), percent))
+
+          if failures:
+              print("Per-file coverage below threshold:")
+              for path, percent in sorted(failures):
+                  print(f"- {path}: {percent:.2f}%")
+              sys.exit(1)
+          print(f"OK: all measured files >= {THRESHOLD:.0f}%")
+          PY
+
+      - name: real-socket smoke and selftest (all-ok)
+        run: |
+          set -euo pipefail
+          bin="target/${CARGO_BUILD_TARGET}/debug/mapfi-server"
+          if [ -e "$bin.exe" ]; then bin="$bin.exe"; fi
+          tmp=$(mktemp -d)
+          export MAPFI_CONFIG="$tmp/config.toml"
+          "$bin" serve --port 0 >"$tmp/serve.out" 2>"$tmp/serve.err" &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for _ in $(seq 1 100); do
+            grep -q "listening on" "$tmp/serve.err" && break
+            sleep 0.1
+          done
+          grep -q "listening on" "$tmp/serve.err" || { cat "$tmp/serve.err"; exit 1; }
+          addr=$(sed -n 's/.*listening on //p' "$tmp/serve.err" | head -1)
+          # Loopback HTTP only: no firewall rule is created on any target.
+          curl -fsS -D "$tmp/headers" -H "x-mapfi-protocol: 1" "http://$addr/v1/hello" -o "$tmp/hello.json"
+          grep -qi '^x-mapfi-protocol: 1' "$tmp/headers"
+          "$bin" selftest > "$tmp/selftest.json"
+          python3 - "$tmp/hello.json" "$tmp/selftest.json" <<'PY'
+          import json
+          import sys
+
+          hello = json.load(open(sys.argv[1], encoding="utf-8"))
+          report = json.load(open(sys.argv[2], encoding="utf-8"))
+          assert hello["protocol"] == 1, hello
+          assert hello["server_id"] == "0123456789abcdef0123456789abcdef", hello
+          assert report["protocol"] == 1, report
+          # The conformance delta's report carries the all-ok verdict beside ok.
+          assert report.get("all_ok") is True, report
+          assert report["ok"] is True, report
+          discovery = next(c for c in report["checks"] if c["name"] == "discovery")
+          assert discovery["ok"] is True, discovery
+          print("tier1 smoke: loopback HTTP and selftest all-ok")
+          PY
+
+  # Tier-2: best effort. A failure here never fails the run; the jobs still
+  # attempt build, unit tests and the restricted-multicast start.
+  tier2:
+    name: tier2 / ${{ matrix.name }} (best effort)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: freebsd-x86_64
+            target: x86_64-unknown-freebsd
+          - name: netbsd-x86_64
+            target: x86_64-unknown-netbsd
+          - name: openbsd-x86_64
+            target: x86_64-unknown-openbsd
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install cross and the Rust 1.85 target
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cross
+      - name: Add the Rust target
+        uses: dtolnay/rust-toolchain@1.85.0
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: attempt build and unit tests
+        continue-on-error: true
+        run: |
+          cross build --workspace --locked --target "${{ matrix.target }}"
+          cross test --workspace --locked --target "${{ matrix.target }}"
+
+      - name: attempt restricted-multicast start
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          export MAPFI_CONFIG="$tmp/config.toml"
+          python3 - <<'PY' &
+          import socket
+          import time
+
+          # A plain bind without SO_REUSEADDR/SO_REUSEPORT: the binary's own
+          # reuse-enabled mDNS bind must fail and discovery must degrade.
+          sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+          sock.bind(("0.0.0.0", 5353))
+          time.sleep(180)
+          PY
+          holder=$!
+          server=""
+          trap 'kill "$holder" 2>/dev/null || true; [ -n "$server" ] && kill "$server" 2>/dev/null || true' EXIT
+          sleep 1
+          cross run --target "${{ matrix.target }}" -- serve --port 0 >"$tmp/serve.out" 2>"$tmp/serve.err" &
+          server=$!
+          for _ in $(seq 1 200); do
+            grep -q "listening on" "$tmp/serve.err" && break
+            sleep 0.2
+          done
+          grep -q "listening on" "$tmp/serve.err" || { cat "$tmp/serve.err"; exit 1; }
+          addr=$(sed -n 's/.*listening on //p' "$tmp/serve.err" | head -1)
+          curl -fsS -H "x-mapfi-protocol: 1" "http://$addr/v1/hello" -o "$tmp/hello.json"
+          cross run --target "${{ matrix.target }}" -- selftest > "$tmp/selftest.json"
+          python3 - "$tmp/selftest.json" <<'PY'
+          import json
+          import sys
+
+          report = json.load(open(sys.argv[1], encoding="utf-8"))
+          discovery = next(c for c in report["checks"] if c["name"] == "discovery")
+          assert discovery["ok"] is True, discovery
+          assert discovery["detail"].startswith("degraded:"), discovery
+          assert report["ok"] is True, report
+          print("tier2 restricted start: HTTP up, discovery degraded")
+          PY
+
+  # Restricted multicast on a Tier-1 host: UDP 5353 is held by a plain bind
+  # before the binary starts, so the responder's bind fails and the server must
+  # stay up serving HTTP with `discovery` degraded (F-SCM-restricted-host).
+  restricted-host:
+    name: restricted-host / linux
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Rust 1.85 (rust-developer Baseline)
+        uses: dtolnay/rust-toolchain@1.85.0
+        with:
+          components: rustfmt, clippy
+
+      - name: Build the binary
+        run: cargo build --workspace --locked
+
+      - name: hold UDP 5353 and assert the HTTP-only fallback
+        run: |
+          set -euo pipefail
+          bin="target/debug/mapfi-server"
+          tmp=$(mktemp -d)
+          export MAPFI_CONFIG="$tmp/config.toml"
+          python3 - <<'PY' &
+          import socket
+          import time
+
+          # No SO_REUSEADDR / SO_REUSEPORT: the binary's reuse-enabled bind
+          # for 0.0.0.0:5353 must fail, degrading discovery.
+          sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+          sock.bind(("0.0.0.0", 5353))
+          time.sleep(180)
+          PY
+          holder=$!
+          server=""
+          trap 'kill "$holder" 2>/dev/null || true; [ -n "$server" ] && kill "$server" 2>/dev/null || true' EXIT
+          sleep 1
+          "$bin" serve --port 0 >"$tmp/serve.out" 2>"$tmp/serve.err" &
+          server=$!
+          for _ in $(seq 1 100); do
+            grep -q "listening on" "$tmp/serve.err" && break
+            sleep 0.1
+          done
+          grep -q "listening on" "$tmp/serve.err" || { cat "$tmp/serve.err"; exit 1; }
+          addr=$(sed -n 's/.*listening on //p' "$tmp/serve.err" | head -1)
+          # The binary is still up and serving HTTP while UDP 5353 is held.
+          curl -fsS -H "x-mapfi-protocol: 1" "http://$addr/v1/hello" -o "$tmp/hello.json"
+          kill -0 "$server"
+          "$bin" selftest > "$tmp/selftest.json"
+          python3 - "$tmp/selftest.json" <<'PY'
+          import json
+          import sys
+
+          report = json.load(open(sys.argv[1], encoding="utf-8"))
+          discovery = next(c for c in report["checks"] if c["name"] == "discovery")
+          assert discovery["ok"] is True, discovery
+          assert discovery["detail"].startswith("degraded:"), discovery
+          assert report["ok"] is True, report
+          print("restricted host: HTTP up, discovery degraded")
+          PY
+
+  # Windows x86_64 smoke: loopback HTTP and the CLI selftest, under Git Bash,
+  # with no firewall rule and no elevation (F-SCM-windows-first-run).
+  windows-smoke:
+    name: windows-smoke / x86_64
+    runs-on: windows-2022
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Rust 1.85 (rust-developer Baseline)
+        uses: dtolnay/rust-toolchain@1.85.0
+        with:
+          components: rustfmt, clippy
+
+      - name: Build the binary
+        run: cargo build --workspace --locked
+
+      - name: loopback HTTP and CLI selftest (no firewall rule)
+        run: |
+          set -euo pipefail
+          bin="target/debug/mapfi-server.exe"
+          tmp=$(mktemp -d)
+          export MAPFI_CONFIG="$tmp/config.toml"
+          "$bin" serve --port 0 >"$tmp/serve.out" 2>"$tmp/serve.err" &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for _ in $(seq 1 100); do
+            grep -q "listening on" "$tmp/serve.err" && break
+            sleep 0.1
+          done
+          grep -q "listening on" "$tmp/serve.err" || { cat "$tmp/serve.err"; exit 1; }
+          addr=$(sed -n 's/.*listening on //p' "$tmp/serve.err" | head -1)
+          # Loopback only, and no netsh/firewall command is ever run: the smoke
+          # certifies the user-level path without creating a rule.
+          curl -fsS -D "$tmp/headers" -H "x-mapfi-protocol: 1" "http://$addr/v1/hello" -o "$tmp/hello.json"
+          grep -qi '^x-mapfi-protocol: 1' "$tmp/headers"
+          "$bin" selftest > "$tmp/selftest.json"
+          python3 - "$tmp/selftest.json" <<'PY'
+          import json
+          import sys
+
+          report = json.load(open(sys.argv[1], encoding="utf-8"))
+          assert report["protocol"] == 1, report
+          assert report.get("all_ok") is True, report
+          assert report["ok"] is True, report
+          print("windows smoke: loopback HTTP and selftest, no firewall rule")
+          PY

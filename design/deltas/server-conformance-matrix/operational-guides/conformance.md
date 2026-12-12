@@ -2,7 +2,7 @@
 
 ## Interfaces and Usage
 
-- `mapfi-server selftest` prints the JSON report; this delta adds the verdict from [[F-SCM-all-ok]] to that report (`RQ-SRV-020`).
+- `mapfi-server selftest` prints the JSON report; this delta adds the `all_ok` field from [[F-SCM-all-ok]] to that report (`RQ-SRV-020`).
 - Cases are driven through the real binary; see rows `T-golden-payload`, `T-bytes`, `T-status`, `T-wiring-binary`.
 
 ## Configuration
@@ -15,4 +15,4 @@
 
 ## Monitoring, Failure Modes, Rollback
 
-- A degraded selftest state is a supported mode on [[F-SCM-restricted-host]] and is asserted by `T-discovery-cases`, not treated as a matrix failure (`RQ-SRV-020`).
+- A degraded selftest state is a supported mode on [[F-SCM-restricted-host]] and is asserted by `T-ci-restricted-host`, not treated as a matrix failure (`RQ-SRV-020`).
