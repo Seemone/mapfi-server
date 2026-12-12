@@ -43,7 +43,7 @@ One table per intent item. `must` is the one-line condition the design has to me
 | route id | route | source | must | carried_by | gated_by |
 |---|---|---|---|---|---|
 | D1.1 | one source tree and one binary across targets | intent D1 | no per-OS fork or feature-gated wire relaxation enters the matrix | RQ-SRV-021 | T-ci-tier1 |
-| D1.2 | identical golden and wire assertions on each target | INTERFACE §15.4 | no target skips or loosens a golden or contract assertion | RQ-SRV-020 | T-golden-json |
+| D1.2 | identical golden and wire assertions on each target | INTERFACE §15.4 | no target skips or loosens a golden or contract assertion | RQ-SRV-020 | T-golden-json, T-ci-tier1 |
 
 ## D2
 | route id | route | source | must | carried_by | gated_by |
