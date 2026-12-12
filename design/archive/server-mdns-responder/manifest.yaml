@@ -2,7 +2,7 @@ id: server-mdns-responder
 title: In-process pure-Rust mDNS responder
 priority: high
 lane: full
-maturity: held
+maturity: merged
 baseline: afb949bac21ac1b2c7b2c5a4ca58eed20cbafd2f
 footprint:
   assumes:
@@ -428,6 +428,9 @@ escaped_defects:
     found_by: discovery.rs reply path must send a v4 query's answer to 224.0.0.251 and a v6 query's answer to ff02::fb on the same interface, and announcements go to both groups
     class: design-internal
     at: '2026-12-11T20:21:32+00:00'
+landed:
+  commits:
+  - cac5269d1939da122740f6c48546aa2672345f50
 held:
   branch: roadmap/server-m1
   tip: 5ac58247694ace583631461804af6fcc28c3b210
@@ -459,6 +462,6 @@ held:
   landing_verify:
     ran: []
     unverified: no round-00 gate table in effect
-landed:
-  commits:
-  - cac5269d1939da122740f6c48546aa2672345f50
+  merged: '2026-12-12T04:36:23+00:00'
+  verified: null
+  unverified: no round-00 gate table in effect on the result; each delta was verified by its own apply and again on landing on the roadmap branch

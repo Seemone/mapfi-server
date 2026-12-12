@@ -9,12 +9,3 @@ deltas:
   intersecting:
     assumes: []
     changes: []
-- id: server-mdns-responder
-  title: In-process pure-Rust mDNS responder
-  priority: high
-  maturity: held
-  baseline: afb949bac21ac1b2c7b2c5a4ca58eed20cbafd2f
-  flag: clean
-  intersecting:
-    assumes: []
-    changes: []

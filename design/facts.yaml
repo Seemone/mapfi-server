@@ -1,3 +1,94 @@
+F-SMR-announce-count:
+  value: 2
+  doc: requirements.md
+F-SMR-announce-gap:
+  value: 1
+  unit: seconds
+  doc: requirements.md
+F-SMR-apipa:
+  value: 169.254.
+  doc: requirements.md
+F-SMR-conflict-attempts:
+  value: 10
+  unit: candidate-names
+  doc: requirements.md
+F-SMR-domain:
+  value: local.
+  doc: requirements.md
+F-SMR-goodbye-ttl:
+  value: 0
+  unit: seconds
+  doc: requirements.md
+F-SMR-id-hex:
+  value: 32
+  unit: lowercase-hex-chars
+  doc: requirements.md
+F-SMR-instance-max:
+  value: 63
+  unit: bytes
+  doc: requirements.md
+F-SMR-mdns-port:
+  value: 5353
+  unit: udp-port
+  doc: requirements.md
+F-SMR-name-min:
+  value: 1
+  unit: bytes
+  doc: requirements.md
+F-SMR-probe-count:
+  value: 2
+  doc: requirements.md
+F-SMR-probe-gap:
+  value: 250
+  unit: milliseconds
+  doc: requirements.md
+F-SMR-refresh:
+  value: 60
+  unit: seconds
+  doc: requirements.md
+F-SMR-runtime-detect:
+  value: runtime capability observation, not compile-time OS checks
+  doc: requirements.md
+F-SMR-service-type:
+  value: _mapfi-probe._tcp.local.
+  doc: requirements.md
+F-SMR-socket-timeout:
+  value: 1000
+  unit: milliseconds
+  doc: requirements.md
+F-SMR-srv-priority:
+  value: 0
+  doc: requirements.md
+F-SMR-srv-weight:
+  value: 0
+  doc: requirements.md
+F-SMR-tcp-group-port:
+  value: 8787
+  unit: tcp-port
+  doc: requirements.md
+F-SMR-ttl:
+  value: 120
+  unit: seconds
+  doc: requirements.md
+F-SMR-txt-max:
+  value: 400
+  unit: bytes
+  doc: requirements.md
+F-SMR-txt-order:
+  value: v,id,proto,name
+  doc: requirements.md
+F-SMR-txt-proto:
+  value: proto=http/1.1
+  doc: requirements.md
+F-SMR-txt-v:
+  value: v=1
+  doc: requirements.md
+F-SMR-v4-group:
+  value: 224.0.0.251
+  doc: requirements.md
+F-SMR-v6-group:
+  value: ff02::fb
+  doc: requirements.md
 F-SRV-bytes-regex:
   value: ^[0-9]{1,10}$
   doc: requirements.md
