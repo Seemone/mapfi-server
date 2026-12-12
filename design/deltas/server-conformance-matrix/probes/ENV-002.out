@@ -1,0 +1,4 @@
+# probe ENV-002 · 2026-12-11T13:42:08Z · exit 0 · runs auto · sha 8a601a0babea
+rustc 1.85.0 (4d91de4e4 2025-02-17) (Homebrew)
+cargo-llvm-cov 0.6.21
+toolchain present: rust, clippy, rustfmt, llvm-cov, timeout

@@ -1,0 +1,83 @@
+version: 1
+items:
+  O1:
+    status: unanswered
+    kind: outcome
+    text: Golden vectors for the payload generator and the canonical hello/error JSON are implemented
+      as tests and pass on every Tier-1 OS.
+    flagged:
+    - every
+    routes: []
+  O2:
+    status: unanswered
+    kind: outcome
+    text: The server-side cases of the T-01…T-24 matrix are covered, including clamped/duplicate bytes,
+      404/405/426/503, concurrent-download cap, warm-up then measured download and degraded discovery.
+    flagged:
+    - including
+    routes: []
+  O3:
+    status: closed
+    kind: outcome
+    text: The suite asserts that a full run of the endpoints and selftest writes no measurement or client
+      data to config, logs or disk.
+    flagged: []
+    routes: []
+  O4:
+    status: closed
+    kind: outcome
+    text: A CI matrix builds and smoke-tests Linux glibc and musl x86_64, Linux aarch64, macOS and Windows
+      x86_64; Tier-2 targets are best effort and a restricted-multicast host still satisfies the HTTP-only
+      rule.
+    flagged: []
+    routes: []
+  O5:
+    status: closed
+    kind: outcome
+    text: First-run Windows firewall documentation exists and requires no privilege escalation or admin-only
+      install step.
+    flagged: []
+    routes: []
+  D1:
+    status: unanswered
+    kind: decision
+    text: 'Same binary and contract on every target — per-OS forks or relaxed wire checks rejected: the
+      portability contract requires one binary · accepted'
+    flagged:
+    - every
+    routes: []
+  D2:
+    status: unanswered
+    kind: decision
+    text: 'Tier-2 best effort — blocking on every BSD rejected: the contract matrix marks them best effort
+      · accepted'
+    flagged:
+    - every
+    routes: []
+  D3:
+    status: closed
+    kind: decision
+    text: 'Full lane — light lane rejected: several independent verification surfaces and two upstream
+      members to consume · accepted'
+    flagged: []
+    routes: []
+  C1:
+    status: closed
+    kind: constraint
+    text: 'No protocol change is allowed to make a test pass: the contract is frozen at protocol 1.'
+    flagged: []
+    routes: []
+  C2:
+    status: closed
+    kind: constraint
+    text: Tests must run against the real binary and real sockets where the case is about wiring; unit
+      tests cover pure logic.
+    flagged: []
+    routes: []
+  C3:
+    status: closed
+    kind: constraint
+    text: Rust developer gates must be green, with coverage from the same fixture.
+    flagged: []
+    routes: []
+pm_questions: []

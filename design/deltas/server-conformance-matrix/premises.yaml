@@ -1,0 +1,23 @@
+- id: ENV-008
+  claim: At the pinned baseline the checkout contains no Cargo.toml, no src/ directory, no tests/ directory and no tracked Rust source files.
+  kind: repo
+  status: probe
+  runs: auto
+  probe: probes/ENV-001.sh
+  cited_by: [RQ-SRV-020, RQ-SRV-021, RQ-SRV-022]
+- id: ENV-009
+  claim: This host provides a stable Rust toolchain at or above the rule's MSRV together with cargo-llvm-cov and GNU timeout (gtimeout on macOS).
+  kind: tool
+  status: probe
+  runs: auto
+  probe: probes/ENV-002.sh
+  cited_by: [RQ-SRV-021]
+- id: ENV-010
+  claim: CI-host availability, Windows first-run firewall consent and multicast restriction are conditions outside this host.
+  kind: platform
+  status: assumed
+  why_unprobeable: depends on hosted CI runners, a Windows desktop session and kernel or network state that this host cannot create
+  if_wrong: the CI matrix and the first-run guide are revised against the failing target
+  cited_by: [RQ-SRV-021, RQ-SRV-022]
+  approved_by: auto
+  approval: {reason: "assumed automatically by the gate; the product manager or engineer may reject it before apply", date: 2026-12-11}

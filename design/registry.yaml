@@ -1,5 +1,14 @@
-generated_against: bdd4de0a995e86e9bb6402fc3945d8827f0d8602
+generated_against: d2b7f338f0fc590f9daf090dd1ecf0346d9ceb1b
 deltas:
+- id: server-conformance-matrix
+  title: Golden vectors, contract tests and cross-OS CI matrix
+  priority: high
+  maturity: golden
+  baseline: 8055dbcc96e8ba9b1fbb3ef8630c855f27b56b20
+  flag: clean
+  intersecting:
+    assumes: []
+    changes: []
 - id: server-mdns-responder
   title: In-process pure-Rust mDNS responder
   priority: high
