@@ -2,7 +2,7 @@
 name: server-m1
 order: 1
 hold: false
-status: running
+status: landed
 rounds: 12
 jobs:
   design: 3
