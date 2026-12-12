@@ -429,6 +429,7 @@ held:
     src/cli.rs:
     - server-protocol-core
     - server-mdns-responder
+    - server-conformance-matrix
     src/config.rs:
     - server-protocol-core
     src/http.rs:
@@ -442,6 +443,7 @@ held:
     - server-protocol-core
     tests/conformance.rs:
     - server-protocol-core
+    - server-conformance-matrix
   stack: roadmap:server-m1
   landing_verify:
     ran: []

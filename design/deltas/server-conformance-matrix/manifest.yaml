@@ -2,7 +2,57 @@ id: server-conformance-matrix
 title: Golden vectors, contract tests and cross-OS CI matrix
 priority: high
 lane: full
-maturity: applying
+maturity: held
+baseline: 8055dbcc96e8ba9b1fbb3ef8630c855f27b56b20
+footprint:
+  assumes:
+  - RQ-SRV-001
+  - RQ-SRV-002
+  - RQ-SRV-003
+  - RQ-SRV-004
+  - RQ-SRV-005
+  - RQ-SRV-010
+  - RQ-SRV-012
+  changes:
+  - id: RQ-SRV-020
+    op: add
+  - id: RQ-SRV-021
+    op: add
+  - id: RQ-SRV-022
+    op: add
+dev_rules:
+- rust-developer
+project_standards: []
+pins:
+  harness: opencode
+  intent: v1
+  size_guard: v2
+  single_source: v1
+  headroom: v1
+  touched: v1
+  authoring: v1
+  author_dispatch: v1
+  probe_kits: v1
+  premises: v2
+facts: v1
+stacked_on: roadmap:server-m1
+premises: required
+greenfield: true
+surface:
+- .github/workflows/ci.yml
+- docs/windows-first-run.md
+authoring:
+  mode: fresh
+  question_rounds: 0
+  dispatch:
+    verified: true
+    model: smartrouter/hy4-flash
+    label: Author server-conformance-matrix delta
+effort:
+  started: 2026-12-12T03:15:24+00:00
+  pre_impl: dc66c8b6b2f92f821206ccbfb42182365b3f5dcb
+branch: feature/server-conformance-matrix
+apply_authorization: grant e3243d (3/3)
 applying:
   date: '2026-12-12'
   rounds: 2
@@ -201,150 +251,105 @@ review:
   resolutions:
     R1-1:
       outcome: fixed
-      reason: 'Redefined F-SCM-all-ok as the field restating the report-level ok predicate (every checks[].ok
-        true, the discovery entry present and ok; coexists with ok, not an alias); named the writer row
-        as src/cli.rs external-ref planned-modified in implementation.md#Module & File Layout; added RQ-SRV-001/RQ-SRV-005
-        to Relied-on and manifest assumes; T-upstream-wiring now fails an alias. Carry-forward: the gate
-        flags the src/cli.rs and tests/common/golden.rs file-plan rows as out-of-brief, though R1-1/R1-3
-        name implementation.md#module--file-layout and those rows are the findings'' requested file locations;
-        both are declared in this entry''s changes.'
+      reason: 'Redefined F-SCM-all-ok as the field restating the report-level ok predicate (every checks[].ok true, the discovery entry present and ok; coexists with ok, not an alias); named the writer row as src/cli.rs external-ref planned-modified in implementation.md#Module & File Layout; added RQ-SRV-001/RQ-SRV-005 to Relied-on and manifest assumes; T-upstream-wiring now fails an alias. Carry-forward: the gate flags the src/cli.rs and tests/common/golden.rs file-plan rows as out-of-brief, though R1-1/R1-3 name implementation.md#module--file-layout and those rows are the findings'' requested file locations; both are declared in this entry''s changes.'
       round: 1
     R1-10:
       outcome: fixed
-      reason: 'Stated that each job provides the timeout wrapper it needs instead of assuming it: macOS coreutils
-        (gtimeout), the llvm-tools-preview component or LLVM_COV/LLVM_PROFDATA for coverage, and the job timeout-minutes
-        bound on the Windows jobs.'
+      reason: 'Stated that each job provides the timeout wrapper it needs instead of assuming it: macOS coreutils (gtimeout), the llvm-tools-preview component or LLVM_COV/LLVM_PROFDATA for coverage, and the job timeout-minutes bound on the Windows jobs.'
       round: 1
     R1-11:
       outcome: fixed
-      reason: 'Dropped the nonexistent case filters: the guide now says to run the full cargo test suite
-        the Testing Plan defines.'
+      reason: 'Dropped the nonexistent case filters: the guide now says to run the full cargo test suite the Testing Plan defines.'
       round: 1
     R1-12:
       outcome: fixed
-      reason: 'Corrected the rollback: declining the firewall allow leaves the server unreachable from
-        the phone (TCP port blocked too, manual entry does not work); manual-entry/HTTP-only is reserved
-        for the UDP-5353-unavailable mode.'
+      reason: 'Corrected the rollback: declining the firewall allow leaves the server unreachable from the phone (TCP port blocked too, manual entry does not work); manual-entry/HTTP-only is reserved for the UDP-5353-unavailable mode.'
       round: 1
     R1-13:
       outcome: fixed
-      reason: Added T-helper-units exercising fixture expansion and the byte/JSON comparison helpers with
-        no socket or clock, including a mismatched-value failure path; the spec bullet now cites it.
+      reason: Added T-helper-units exercising fixture expansion and the byte/JSON comparison helpers with no socket or clock, including a mismatched-value failure path; the spec bullet now cites it.
       round: 1
     R1-2:
       outcome: fixed
-      reason: Added T-hello-ping covering T-01 (header echoed, server_id equals TXT id) and T-03 (three
-        pings on one connection, ok true, non-decreasing server_time_ms), wired through the real binary.
+      reason: Added T-hello-ping covering T-01 (header echoed, server_id equals TXT id) and T-03 (three pings on one connection, ok true, non-decreasing server_time_ms), wired through the real binary.
       round: 1
     R1-3:
       outcome: fixed
-      reason: "Stated the one vector table physically lives in tests/common/golden.rs (added as a planned\
-        \ row in implementation.md#Module & File Layout) consumed by both test binaries, and took RL-001's\
-        \ transcription branch: the fixture transcribes the §15.1 payload values and the §15.2 hello/error\
-        \ JSON from INTERFACE.md."
+      reason: "Stated the one vector table physically lives in tests/common/golden.rs (added as a planned row in implementation.md#Module & File Layout) consumed by both test binaries, and took RL-001's transcription branch: the fixture transcribes the \xA715.1 payload values and the \xA715.2 hello/error JSON from INTERFACE.md."
       round: 1
     R1-4:
       outcome: fixed
-      reason: T-status now pins T-02 to 426 unsupported_version for a headerless hello (the binary's settled
-        behaviour) and asserts the error envelope; intent-routes O2.2 already named 426 and still holds.
+      reason: T-status now pins T-02 to 426 unsupported_version for a headerless hello (the binary's settled behaviour) and asserts the error envelope; intent-routes O2.2 already named 426 and still holds.
       round: 1
     R1-5:
       outcome: fixed
-      reason: Stated the record-observation mechanism (join UDP 5353 and parse the responder's TXT/SRV/A/AAAA
-        from the contract test helper, importing no responder code), the deterministic bind failure (Linux
-        job binds UDP 5353 first), required the selftest discovery entry to read degraded, and dropped
-        T-ci-tier2's restricted-host clause.
+      reason: Stated the record-observation mechanism (join UDP 5353 and parse the responder's TXT/SRV/A/AAAA from the contract test helper, importing no responder code), the deterministic bind failure (Linux job binds UDP 5353 first), required the selftest discovery entry to read degraded, and dropped T-ci-tier2's restricted-host clause.
       round: 1
     R1-6:
       outcome: fixed
-      reason: 'Added one sentence: the harness starts the binary with `--port 0` and reads the bound ip:port
-        from the startup line, asserting hello and SRV advertise that address.'
+      reason: 'Added one sentence: the harness starts the binary with `--port 0` and reads the bound ip:port from the startup line, asserting hello and SRV advertise that address.'
       round: 1
     R1-7:
       outcome: fixed
-      reason: T-golden-json now runs the binary against a temp MAPFI_CONFIG with MAPFI_SERVER_ID/MAPFI_NAME/MAPFI_NIC_MBPS
-        from the golden, masks only server_time_ms and lists the exactly compared fields.
+      reason: T-golden-json now runs the binary against a temp MAPFI_CONFIG with MAPFI_SERVER_ID/MAPFI_NAME/MAPFI_NIC_MBPS from the golden, masks only server_time_ms and lists the exactly compared fields.
       round: 1
     R1-8:
       outcome: fixed
-      reason: "Listed ROUND-00 in the rounds table (ROUND-01 now depends on it); the round verifies the\
-        \ protocol-core skeleton and changes neither Cargo.toml nor .gitignore \u2014 its only new file,\
-        \ the CI workflow, is already in the file plan."
+      reason: "Listed ROUND-00 in the rounds table (ROUND-01 now depends on it); the round verifies the protocol-core skeleton and changes neither Cargo.toml nor .gitignore \u2014 its only new file, the CI workflow, is already in the file plan."
       round: 1
     R1-9:
       outcome: fixed
-      reason: 'Added <!-- env: ENV-010 --> to the RQ-SRV-022 Windows sentences and to the Windows-smoke
-        CI spec bullet where the platform condition is relied on.'
+      reason: 'Added <!-- env: ENV-010 --> to the RQ-SRV-022 Windows sentences and to the Windows-smoke CI spec bullet where the platform condition is relied on.'
       round: 1
     R1A-1:
       outcome: fixed
-      reason: 'Delivered T-03: T-hello-ping asserts three 200 ping responses with ok:true and non-decreasing
-        server_time_ms on one connection (plus T-01), and new intent route O2.5 is gated by it. Also renumbered
-        the delta premises to the free ids ENV-008, ENV-009 and ENV-010 (same probes and claims; required
-        to clear the cross-delta premise-id collision).'
+      reason: 'Delivered T-03: T-hello-ping asserts three 200 ping responses with ok:true and non-decreasing server_time_ms on one connection (plus T-01), and new intent route O2.5 is gated by it. Also renumbered the delta premises to the free ids ENV-008, ENV-009 and ENV-010 (same probes and claims; required to clear the cross-delta premise-id collision).'
       round: 1
     R1A-2:
       outcome: fixed
-      reason: T-status names the 426 unsupported_version case and asserts its error envelope, matching
-        intent-routes O2.2; the binary's settled headerless behaviour is pinned, so no build-profile branch
-        is left open.
+      reason: T-status names the 426 unsupported_version case and asserts its error envelope, matching intent-routes O2.2; the binary's settled headerless behaviour is pinned, so no build-profile branch is left open.
       round: 1
     R1A-3:
       outcome: fixed
-      reason: T-golden-json now asserts the [[F-SRV-header]] X-Mapfi-Protocol response header is echoed
-        on both the success and the error response.
+      reason: T-golden-json now asserts the [[F-SRV-header]] X-Mapfi-Protocol response header is echoed on both the success and the error response.
       round: 1
     R1A-4:
       outcome: fixed
-      reason: T-ci-tier1's per-target real-socket case is now the discovery-record assertion of T-discovery-cases
-        (TXT/SRV/A/AAAA), so every Tier-1 target must advertise, not merely pass one arbitrary case.
+      reason: T-ci-tier1's per-target real-socket case is now the discovery-record assertion of T-discovery-cases (TXT/SRV/A/AAAA), so every Tier-1 target must advertise, not merely pass one arbitrary case.
       round: 1
     R2-1:
       known_clarification: true
       outcome: deferred
-      reason: 'known clarification: from round 2 only blockers go to the fixer, so it is recorded, not
-        fixed'
+      reason: 'known clarification: from round 2 only blockers go to the fixer, so it is recorded, not fixed'
       round: 2
     R2-2:
       known_clarification: true
       outcome: deferred
-      reason: 'known clarification: from round 2 only blockers go to the fixer, so it is recorded, not
-        fixed'
+      reason: 'known clarification: from round 2 only blockers go to the fixer, so it is recorded, not fixed'
       round: 2
     R2-3:
       outcome: fixed
-      reason: T-helper-units and the pure-helpers bullet now state expansion maps a compact fixture entry
-        (length plus expected hash) to comparison form without generating payload bytes, matching 'no
-        assertion reimplements the generator'.
+      reason: T-helper-units and the pure-helpers bullet now state expansion maps a compact fixture entry (length plus expected hash) to comparison form without generating payload bytes, matching 'no assertion reimplements the generator'.
       round: 2
     R2A-1:
       outcome: fixed
-      reason: Narrowed T-ci-tier1's TXT/SRV/A/AAAA record assertion to multicast-capable Tier-1 targets
-        and pointed Windows x86_64 at T-ci-win-smoke's loopback smoke, removing the conflict between the
-        two rows.
+      reason: Narrowed T-ci-tier1's TXT/SRV/A/AAAA record assertion to multicast-capable Tier-1 targets and pointed Windows x86_64 at T-ci-win-smoke's loopback smoke, removing the conflict between the two rows.
       round: 2
     R2A-2:
       outcome: fixed
-      reason: 'Named the all_ok(checks: &[SelftestCheck], discovery: Option<&SelftestCheck>) helper in src/cli.rs
-        and the synthetic checks fixture in src/cli.rs as T-upstream-wiring''s concrete carrier.'
+      reason: 'Named the all_ok(checks: &[SelftestCheck], discovery: Option<&SelftestCheck>) helper in src/cli.rs and the synthetic checks fixture in src/cli.rs as T-upstream-wiring''s concrete carrier.'
       round: 2
     R3-1:
       outcome: fixed
-      reason: 'Carrier chosen (a): the synthetic report fixture and the all_ok recomputation live in src/cli.rs''s
-        own #[cfg(test)] mod tests, recorded in the T-upstream-wiring row and the src/cli.rs file-layout
-        row; no lib target is implied.'
+      reason: 'Carrier chosen (a): the synthetic report fixture and the all_ok recomputation live in src/cli.rs''s own #[cfg(test)] mod tests, recorded in the T-upstream-wiring row and the src/cli.rs file-layout row; no lib target is implied.'
       round: 3
     R3-2:
       outcome: fixed
-      reason: A compact fixture entry now carries the expected opening bytes, payload length and full-body
-        hash, so T-helper-units, the specs pure-helpers bullet and T-golden-payload compare both halves
-        without generating payload bytes.
+      reason: A compact fixture entry now carries the expected opening bytes, payload length and full-body hash, so T-helper-units, the specs pure-helpers bullet and T-golden-payload compare both halves without generating payload bytes.
       round: 3
     R3-3:
       outcome: fixed
-      reason: Restored the TXT/SRV/A/AAAA record assertion on every Tier-1 target including Windows x86_64,
-        read over loopback with the test socket bound beside the responder (RQ-SRV-012 mechanism), dropping
-        the narrowing; D1.2 now names T-ci-tier1 as a gating row so the route stays true.
+      reason: Restored the TXT/SRV/A/AAAA record assertion on every Tier-1 target including Windows x86_64, read over loopback with the test socket bound beside the responder (RQ-SRV-012 mechanism), dropping the narrowing; D1.2 now names T-ci-tier1 as a gating row so the route stays true.
       round: 3
   dev_rules_sha:
     rust-developer.md: 0f4aa4092f6165c0
@@ -352,100 +357,77 @@ review:
     server-mdns-responder: afbbde339a3b905f
     server-protocol-core: 98793fc78d4657ca
   sha: 20e572308ac30cbd
-baseline: 8055dbcc96e8ba9b1fbb3ef8630c855f27b56b20
-footprint:
-  assumes:
-  - RQ-SRV-001
-  - RQ-SRV-002
-  - RQ-SRV-003
-  - RQ-SRV-004
-  - RQ-SRV-005
-  - RQ-SRV-010
-  - RQ-SRV-012
-  changes:
-  - id: RQ-SRV-020
-    op: add
-  - id: RQ-SRV-021
-    op: add
-  - id: RQ-SRV-022
-    op: add
-dev_rules:
-- rust-developer
-project_standards: []
-pins:
-  harness: opencode
-  intent: v1
-  size_guard: v2
-  single_source: v1
-  headroom: v1
-  touched: v1
-  authoring: v1
-  author_dispatch: v1
-  probe_kits: v1
-  premises: v2
-facts: v1
-stacked_on: roadmap:server-m1
-premises: required
-greenfield: true
-surface:
-- .github/workflows/ci.yml
-- docs/windows-first-run.md
-authoring:
-  mode: fresh
-  question_rounds: 0
-  dispatch:
-    verified: true
-    model: smartrouter/hy4-flash
-    label: Author server-conformance-matrix delta
-effort:
-  started: 2026-12-12T03:15:24+00:00
-  pre_impl: dc66c8b6b2f92f821206ccbfb42182365b3f5dcb
-branch: feature/server-conformance-matrix
-apply_authorization: grant e3243d (3/3)
 verify_log:
-  - {round: 0, attempt: 1, coverage: 93.0, coverage_scope: null, result: green, at: '2026-12-12T04:13:57+00:00'}
-  - {round: 1, attempt: 1, coverage: 93.25, coverage_scope: null, result: green, at: '2026-12-12T04:35:25+00:00'}
+  - round: 0
+    attempt: 1
+    coverage: 93.0
+    coverage_scope: null
+    result: green
+    at: '2026-12-12T04:13:57+00:00'
+  - round: 1
+    attempt: 1
+    coverage: 93.25
+    coverage_scope: null
+    result: green
+    at: '2026-12-12T04:35:25+00:00'
 escaped_defects:
-  - {round: 0, doc: design/deltas/server-conformance-matrix/phases/round-00-toolchain.md,
-  severity: misleads, summary: 'The round''s coverage-per-file gate is red on this
-    Homebrew rustc host even with the LLVM exports the design names: Homebrew builds
-    std from a /private/tmp tree that cargo-llvm-cov does not recognise as a sysroot,
-    so the report scores library/core/src/panic.rs at 0/4 lines and the rule''s helper
-    exits 1; an extra LLVM_COV_FLAGS filename exclusion is required and the design/ci
-    guide names only LLVM_COV/LLVM_PROFDATA.', what: 'The round''s coverage-per-file
-    gate is red on this Homebrew rustc host even with the LLVM exports the design
-    names: Homebrew builds std from a /private/tmp tree that cargo-llvm-cov does not
-    recognise as a sysroot, so the report scores library/core/src/panic.rs at 0/4
-    lines and the rule''s helper exits 1; an extra LLVM_COV_FLAGS filename exclusion
-    is required and the design/ci guide names only LLVM_COV/LLVM_PROFDATA.', location: 'Gate
-    table row coverage-per-file (and operational-guides/ci.md Configuration: ''exports
-    the coverage backend variables'')', found_by: cargo llvm-cov --json produced /private/tmp/rust-20250220-8253-84j5gu/rustc-1.85.0-src/library/core/src/panic.rs
-    at 0.00% (4 lines) and the rule's Coverage parsing helper exited 1; rerunning
-    with LLVM_COV_FLAGS='--ignore-filename-regex (/rustc/|/library/(core|alloc|std|panic_unwind)/|/compiler/rustc)'
-    turned it green, class: environmental, at: '2026-12-12T04:13:57+00:00'}
-  - {round: 1, doc: design/deltas/server-conformance-matrix/specifications.md, severity: clarification,
-  summary: 'The conformance-suite section places the mDNS TXT/SRV/A/AAAA capture helper
-    in tests/contract_matrix.rs while also requiring T-discovery-cases to reuse the
-    existing discovery suite; integration-test files are separate crates and cannot
-    import one another, so the helper can only live where the case is.', what: 'The
-    conformance-suite section places the mDNS TXT/SRV/A/AAAA capture helper in tests/contract_matrix.rs
-    while also requiring T-discovery-cases to reuse the existing discovery suite;
-    integration-test files are separate crates and cannot import one another, so the
-    helper can only live where the case is.', location: specifications.md#Conformance
-    suite (bullet 10) and implementation.md#Module & File Layout (tests/contract_matrix.rs
-    row), found_by: 'tests/contract_matrix.rs cannot `mod` code from tests/selftest_discovery.rs,
-    so T-discovery-cases was implemented in tests/selftest_discovery.rs with that
-    file''s existing capture helpers (as the brief directs: reuse the authoritative
-    suites).', class: design-internal, at: '2026-12-12T04:35:25+00:00'}
-  - {round: 1, doc: design/deltas/server-conformance-matrix/implementation.md, severity: clarification,
-  summary: 'The layout and New surface name `contract_matrix` and `selftest_verdict`
-    as entry points of tests/contract_matrix.rs, but the Testing Plan proves a row
-    only through a test whose name carries the row id, so the cases ship as `test_T_*`
-    functions and no such helper entry points exist.', what: 'The layout and New surface
-    name `contract_matrix` and `selftest_verdict` as entry points of tests/contract_matrix.rs,
-    but the Testing Plan proves a row only through a test whose name carries the row
-    id, so the cases ship as `test_T_*` functions and no such helper entry points
-    exist.', location: implementation.md#Module & File Layout + specifications.md#New
-    surface, found_by: 'The row-id-in-test-name convention: any helper would need
-    a row-named test wrapper anyway, and a helper-only entry point would leave T-golden-payload/T-golden-json/T-warmup-streams/T-wiring-binary/T-upstream-wiring
-    unproven.', class: design-internal, at: '2026-12-12T04:35:25+00:00'}
+  - round: 0
+    doc: design/deltas/server-conformance-matrix/phases/round-00-toolchain.md
+    severity: misleads
+    summary: 'The round''s coverage-per-file gate is red on this Homebrew rustc host even with the LLVM exports the design names: Homebrew builds std from a /private/tmp tree that cargo-llvm-cov does not recognise as a sysroot, so the report scores library/core/src/panic.rs at 0/4 lines and the rule''s helper exits 1; an extra LLVM_COV_FLAGS filename exclusion is required and the design/ci guide names only LLVM_COV/LLVM_PROFDATA.'
+    what: 'The round''s coverage-per-file gate is red on this Homebrew rustc host even with the LLVM exports the design names: Homebrew builds std from a /private/tmp tree that cargo-llvm-cov does not recognise as a sysroot, so the report scores library/core/src/panic.rs at 0/4 lines and the rule''s helper exits 1; an extra LLVM_COV_FLAGS filename exclusion is required and the design/ci guide names only LLVM_COV/LLVM_PROFDATA.'
+    location: 'Gate table row coverage-per-file (and operational-guides/ci.md Configuration: ''exports the coverage backend variables'')'
+    found_by: cargo llvm-cov --json produced /private/tmp/rust-20250220-8253-84j5gu/rustc-1.85.0-src/library/core/src/panic.rs at 0.00% (4 lines) and the rule's Coverage parsing helper exited 1; rerunning with LLVM_COV_FLAGS='--ignore-filename-regex (/rustc/|/library/(core|alloc|std|panic_unwind)/|/compiler/rustc)' turned it green
+    class: environmental
+    at: '2026-12-12T04:13:57+00:00'
+  - round: 1
+    doc: design/deltas/server-conformance-matrix/specifications.md
+    severity: clarification
+    summary: The conformance-suite section places the mDNS TXT/SRV/A/AAAA capture helper in tests/contract_matrix.rs while also requiring T-discovery-cases to reuse the existing discovery suite; integration-test files are separate crates and cannot import one another, so the helper can only live where the case is.
+    what: The conformance-suite section places the mDNS TXT/SRV/A/AAAA capture helper in tests/contract_matrix.rs while also requiring T-discovery-cases to reuse the existing discovery suite; integration-test files are separate crates and cannot import one another, so the helper can only live where the case is.
+    location: specifications.md#Conformance suite (bullet 10) and implementation.md#Module & File Layout (tests/contract_matrix.rs row)
+    found_by: 'tests/contract_matrix.rs cannot `mod` code from tests/selftest_discovery.rs, so T-discovery-cases was implemented in tests/selftest_discovery.rs with that file''s existing capture helpers (as the brief directs: reuse the authoritative suites).'
+    class: design-internal
+    at: '2026-12-12T04:35:25+00:00'
+  - round: 1
+    doc: design/deltas/server-conformance-matrix/implementation.md
+    severity: clarification
+    summary: The layout and New surface name `contract_matrix` and `selftest_verdict` as entry points of tests/contract_matrix.rs, but the Testing Plan proves a row only through a test whose name carries the row id, so the cases ship as `test_T_*` functions and no such helper entry points exist.
+    what: The layout and New surface name `contract_matrix` and `selftest_verdict` as entry points of tests/contract_matrix.rs, but the Testing Plan proves a row only through a test whose name carries the row id, so the cases ship as `test_T_*` functions and no such helper entry points exist.
+    location: implementation.md#Module & File Layout + specifications.md#New surface
+    found_by: 'The row-id-in-test-name convention: any helper would need a row-named test wrapper anyway, and a helper-only entry point would leave T-golden-payload/T-golden-json/T-warmup-streams/T-wiring-binary/T-upstream-wiring unproven.'
+    class: design-internal
+    at: '2026-12-12T04:35:25+00:00'
+held:
+  branch: roadmap/server-m1
+  tip: cbd777dd1f8f36e016941aac44e085d3c5b0d5d6
+  at: '2026-12-12T04:35:38+00:00'
+  files:
+    .github/workflows/ci.yml:
+    - server-conformance-matrix
+    docs/windows-first-run.md:
+    - server-conformance-matrix
+    src/cli.rs:
+    - server-protocol-core
+    - server-mdns-responder
+    - server-conformance-matrix
+    tests/common/golden.rs:
+    - server-conformance-matrix
+    tests/common/mod.rs:
+    - server-conformance-matrix
+    tests/conformance.rs:
+    - server-protocol-core
+    - server-conformance-matrix
+    tests/contract_matrix.rs:
+    - server-conformance-matrix
+    tests/golden_vectors.rs:
+    - server-conformance-matrix
+    tests/no_client_data.rs:
+    - server-conformance-matrix
+    tests/selftest_discovery.rs:
+    - server-mdns-responder
+    - server-conformance-matrix
+  stack: roadmap:server-m1
+  landing_verify:
+    ran: []
+    unverified: no round-00 gate table in effect
