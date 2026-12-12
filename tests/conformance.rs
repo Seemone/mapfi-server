@@ -1350,3 +1350,162 @@ fn test_T_gates() {
         "lock covers the crate"
     );
 }
+
+// ------------------------------------------------- server-side contract rows
+
+#[test]
+fn test_T_bytes() {
+    // §15.3 T-04…T-10: the byte parsing rules of §4.3 against the real binary.
+    let mut live = start_serve(TempDir::new("row-bytes"), &["--port", "0"], &[]);
+    let mut conn = live.connect();
+
+    // T-04: absent → the 8 MiB default, with the §15.1 full-body digest.
+    let default = conn.request("GET", "/v1/download");
+    assert_eq!(default.status, 200);
+    assert_eq!(default.header("content-length"), Some("8388608"));
+    assert_eq!(default.body.len(), DEFAULT_BYTES);
+    assert_eq!(default.digest(), GOLDEN_8M);
+
+    // T-05: bytes=16 is clamped to the 1 KiB minimum (§4.3 step 5), not served
+    // as 16 bytes; the 16-byte vector itself is generator-level only.
+    let sixteen = conn.request("GET", "/v1/download?bytes=16");
+    assert_eq!(sixteen.status, 200);
+    assert_eq!(sixteen.body.len(), MIN_BYTES);
+    assert_eq!(sixteen.digest(), GOLDEN_1K);
+
+    // T-06: bytes=1 is clamped to 1024.
+    let one = conn.request("GET", "/v1/download?bytes=1");
+    assert_eq!(one.status, 200);
+    assert_eq!(one.body.len(), MIN_BYTES);
+    assert_eq!(one.digest(), GOLDEN_1K);
+    assert_eq!(one.header("content-length"), Some("1024"));
+
+    // T-07: eleven digits fail the regex and are rejected, never clamped.
+    let overflow = conn.request("GET", "/v1/download?bytes=99999999999");
+    download_error(&overflow, "bad_request");
+
+    // T-08: ten digits above the maximum clamp to max_bytes.
+    conn.send("GET", "/v1/download?bytes=9999999999", &[], true);
+    let clamped = conn.read_head();
+    assert_eq!(clamped.status, 200);
+    assert_eq!(clamped.header("content-length"), Some("67108864"));
+    assert_eq!(
+        clamped.header("content-type"),
+        Some("application/octet-stream")
+    );
+    drop(conn);
+
+    // T-09: a duplicate bytes value is a bad request.
+    let mut conn = live.connect();
+    let duplicate = conn.request("GET", "/v1/download?bytes=1024&bytes=2048");
+    download_error(&duplicate, "bad_request");
+
+    // T-10: every malformed shape is a bad request with the closed message.
+    for value in ["-1", "abc", "1e6"] {
+        let path = format!("/v1/download?bytes={value}");
+        let malformed = conn.request("GET", &path);
+        download_error(&malformed, "bad_request");
+        assert_eq!(
+            malformed.json()["error"]["message"],
+            serde_json::json!("bytes must match ^[0-9]{1,10}$")
+        );
+    }
+    let _ = live.stop();
+}
+
+#[test]
+fn test_T_status() {
+    // §15.3 T-02, T-11…T-13: version handling, unknown paths, wrong methods and
+    // the concurrent-download cap, with the §5 envelope on every failure.
+    let mut live = start_serve(TempDir::new("row-status"), &["--port", "0"], &[]);
+    let mut conn = live.connect();
+
+    // T-02: a hello without the header is answered 426 by this binary.
+    let missing = conn.request_without_protocol("/v1/hello");
+    assert_error_envelope(&missing, 426, "unsupported_version");
+    assert_eq!(missing.header(PROTOCOL_HEADER), Some("1"));
+    assert_eq!(
+        missing.json()["error"]["protocol"],
+        serde_json::json!(1),
+        "the envelope carries the frozen protocol version"
+    );
+
+    // T-11: an unknown path is 404 not_found.
+    let unknown = conn.request("GET", "/v1/nope");
+    assert_error_envelope(&unknown, 404, "not_found");
+
+    // T-12: a wrong method on a known path is 405 + Allow: GET.
+    let method = conn.request("POST", "/v1/ping");
+    assert_error_envelope(&method, 405, "method_not_allowed");
+    assert_eq!(method.header("allow"), Some("GET"));
+
+    // T-13: four downloads are accepted and the fifth is 503 busy.
+    let mut held = Vec::new();
+    for _ in 0..4 {
+        let mut download = live.connect();
+        download.send("GET", "/v1/download?bytes=67108864", &[], true);
+        let head = download.read_head();
+        assert_eq!(head.status, 200, "one of the first four starts");
+        held.push(download);
+    }
+    let busy = live.connect().request("GET", "/v1/download?bytes=67108864");
+    assert_error_envelope(&busy, 503, "busy");
+    drop(held);
+    let _ = live.stop();
+}
+
+#[test]
+fn test_T_hello_ping() {
+    // §15.3 T-01 and T-03: the hello schema and three pings on one connection.
+    let server_id = "abcdef0123456789abcdef0123456789";
+    let mut live = start_serve(
+        TempDir::new("row-hello-ping"),
+        &["--port", "0"],
+        &[
+            ("MAPFI_SERVER_ID", server_id),
+            ("MAPFI_NAME", "Study NUC"),
+            ("MAPFI_NIC_MBPS", "1000"),
+        ],
+    );
+    let mut conn = live.connect();
+
+    // T-01: 200, schema-valid, header echoed, server_id equal to TXT `id`
+    // (the identity the responder publishes, supplied here through the config).
+    let hello = conn.request("GET", "/v1/hello");
+    assert_eq!(hello.status, 200);
+    assert_eq!(hello.header(PROTOCOL_HEADER), Some("1"));
+    assert_eq!(hello.header("content-type"), Some(JSON_TYPE));
+    let value = hello.json();
+    assert_eq!(value["protocol"], serde_json::json!(1));
+    assert_eq!(value["server_id"], serde_json::json!(server_id));
+    assert_eq!(value["name"], serde_json::json!("Study NUC"));
+    assert_eq!(
+        value["capabilities"],
+        serde_json::json!(["download", "ping"]),
+        "capabilities are sorted and carry no upload"
+    );
+    for (key, expected) in [
+        ("min_bytes", 1024),
+        ("max_bytes", 67108864),
+        ("default_bytes", 8388608),
+        ("warmup_bytes", 1048576),
+    ] {
+        assert_eq!(value["limits"][key], serde_json::json!(expected));
+    }
+    assert!(value["server_time_ms"].is_i64());
+
+    // T-03: three pings on the same connection, each 200/ok, non-decreasing.
+    let mut previous: Option<i64> = None;
+    for index in 0..3 {
+        let ping = conn.request("GET", "/v1/ping");
+        assert_eq!(ping.status, 200, "ping {index} is 200");
+        let body = ping.json();
+        assert_eq!(body["ok"], serde_json::json!(true));
+        let time = body["server_time_ms"].as_i64().expect("server_time_ms");
+        if let Some(previous) = previous {
+            assert!(time >= previous, "server_time_ms is non-decreasing");
+        }
+        previous = Some(time);
+    }
+    let _ = live.stop();
+}

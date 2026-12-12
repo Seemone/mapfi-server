@@ -38,6 +38,11 @@ jobs:
     name: tier1 / ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
+    env:
+      # The discovery-record assertion of T-discovery-cases fails, rather than
+      # skipping, when the mDNS group cannot be joined: every Tier-1 target has
+      # to prove the TXT/SRV/A/AAAA set.
+      MAPFI_REQUIRE_MDNS: "1"
     strategy:
       fail-fast: false
       matrix:
@@ -231,7 +236,8 @@ jobs:
           grep -q "listening on" "$tmp/serve.err" || { cat "$tmp/serve.err"; exit 1; }
           addr=$(sed -n 's/.*listening on //p' "$tmp/serve.err" | head -1)
           # Loopback HTTP only: no firewall rule is created on any target.
-          curl -fsS -D "$tmp/headers" -H "x-mapfi-protocol: 1" "http://$addr/v1/hello" -o "$tmp/hello.json"
+          host="127.0.0.1:${addr##*:}"
+          curl -fsS -D "$tmp/headers" -H "x-mapfi-protocol: 1" "http://$host/v1/hello" -o "$tmp/hello.json"
           grep -qi '^x-mapfi-protocol: 1' "$tmp/headers"
           "$bin" selftest > "$tmp/selftest.json"
           python3 - "$tmp/hello.json" "$tmp/selftest.json" <<'PY'
@@ -449,9 +455,10 @@ jobs:
           done
           grep -q "listening on" "$tmp/serve.err" || { cat "$tmp/serve.err"; exit 1; }
           addr=$(sed -n 's/.*listening on //p' "$tmp/serve.err" | head -1)
-          # Loopback only, and no netsh/firewall command is ever run: the smoke
+          # Loopback only, and no firewall command is ever run: the smoke
           # certifies the user-level path without creating a rule.
-          curl -fsS -D "$tmp/headers" -H "x-mapfi-protocol: 1" "http://$addr/v1/hello" -o "$tmp/hello.json"
+          host="127.0.0.1:${addr##*:}"
+          curl -fsS -D "$tmp/headers" -H "x-mapfi-protocol: 1" "http://$host/v1/hello" -o "$tmp/hello.json"
           grep -qi '^x-mapfi-protocol: 1' "$tmp/headers"
           "$bin" selftest > "$tmp/selftest.json"
           python3 - "$tmp/selftest.json" <<'PY'

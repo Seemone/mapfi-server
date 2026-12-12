@@ -22,6 +22,10 @@ use socket2::{Domain, Protocol, Socket, Type};
 const BIN: &str = env!("CARGO_BIN_EXE_mapfi-server");
 const MDNS_PORT: u16 = 5353;
 const MDNS_V4_GROUP: Ipv4Addr = Ipv4Addr::new(224, 0, 0, 251);
+const TYPE_A: u16 = 1;
+const TYPE_PTR: u16 = 12;
+const TYPE_TXT: u16 = 16;
+const TYPE_AAAA: u16 = 28;
 const TYPE_SRV: u16 = 33;
 
 static TEMP_COUNTER: AtomicU64 = AtomicU64::new(0);
@@ -158,6 +162,10 @@ struct Live {
 }
 
 fn start_serve(home: TempDir, port: u16) -> Live {
+    start_serve_named(home, port, "MapFi Lifecycle", &[])
+}
+
+fn start_serve_named(home: TempDir, port: u16, name: &str, env: &[(&str, &str)]) -> Live {
     let config = home.join("config.toml");
     let mut command = base_command(&home);
     command
@@ -167,9 +175,12 @@ fn start_serve(home: TempDir, port: u16) -> Live {
         .arg("--config")
         .arg(&config)
         .arg("--name")
-        .arg("MapFi Lifecycle")
+        .arg(name)
         .stdout(Stdio::null())
         .stderr(Stdio::piped());
+    for (key, value) in env {
+        command.env(key, value);
+    }
     let mut child = command.spawn().expect("spawn mapfi-server serve");
     let stderr = child.stderr.take().expect("stderr piped");
     let mut reader = BufReader::new(stderr);
@@ -244,6 +255,11 @@ impl Drop for Live {
 }
 
 /// An observer of the mDNS group that coexists with the system daemon.
+///
+/// It never holds UDP 5353 exclusively: the socket binds with `SO_REUSEADDR`
+/// plus `SO_REUSEPORT` and joins the group on every IPv4 interface the
+/// cross-platform enumerator reports, so the same helper works on every Tier-1
+/// target without shelling out to an OS utility.
 fn observer() -> Option<UdpSocket> {
     let socket = Socket::new(Domain::IPV4, Type::DGRAM, Some(Protocol::UDP)).ok()?;
     socket.set_reuse_address(true).ok()?;
@@ -251,10 +267,11 @@ fn observer() -> Option<UdpSocket> {
     let address = SocketAddr::from((Ipv4Addr::UNSPECIFIED, MDNS_PORT));
     socket.bind(&address.into()).ok()?;
     let mut joined = false;
-    for name in ["lo0", "en0"] {
-        let ip = local_address(name);
-        let Some(ip) = ip else { continue };
-        if socket.join_multicast_v4(&MDNS_V4_GROUP, &ip).is_ok() {
+    for interface in if_addrs::get_if_addrs().ok()? {
+        let if_addrs::IfAddr::V4(v4) = interface.addr else {
+            continue;
+        };
+        if socket.join_multicast_v4(&MDNS_V4_GROUP, &v4.ip).is_ok() {
             joined = true;
         }
     }
@@ -268,25 +285,12 @@ fn observer() -> Option<UdpSocket> {
     Some(socket)
 }
 
-fn local_address(interface: &str) -> Option<Ipv4Addr> {
-    let output = Command::new("ifconfig").arg(interface).output().ok()?;
-    let text = String::from_utf8_lossy(&output.stdout);
-    for line in text.lines() {
-        let line = line.trim_start();
-        if let Some(rest) = line.strip_prefix("inet ") {
-            if let Some(value) = rest.split_whitespace().next() {
-                return value.parse().ok();
-            }
-        }
-    }
-    None
-}
-
 #[derive(Debug, Clone)]
 struct Answer {
     name: String,
     rtype: u16,
     ttl: u32,
+    cache_flush: bool,
     rdata: Vec<u8>,
 }
 
@@ -350,7 +354,7 @@ fn parse_message(bytes: &[u8]) -> Option<(bool, Vec<Answer>)> {
     for _ in 0..answers {
         let name = decode_name(bytes, &mut position)?;
         let rtype = read_u16(bytes, &mut position)?;
-        let _class = read_u16(bytes, &mut position)?;
+        let class = read_u16(bytes, &mut position)?;
         let ttl = read_u32(bytes, &mut position)?;
         let length = read_u16(bytes, &mut position)? as usize;
         let rdata = bytes.get(position..position + length)?.to_vec();
@@ -359,6 +363,7 @@ fn parse_message(bytes: &[u8]) -> Option<(bool, Vec<Answer>)> {
             name,
             rtype,
             ttl,
+            cache_flush: class & 0x8000 != 0,
             rdata,
         });
     }
@@ -370,6 +375,66 @@ fn srv_port(answer: &Answer) -> Option<u16> {
         return None;
     }
     Some(u16::from_be_bytes([answer.rdata[4], answer.rdata[5]]))
+}
+
+/// `(priority, weight, port, target)` of an SRV answer.
+fn srv_fields(answer: &Answer) -> Option<(u16, u16, u16, String)> {
+    if answer.rtype != TYPE_SRV || answer.rdata.len() < 7 {
+        return None;
+    }
+    let priority = u16::from_be_bytes([answer.rdata[0], answer.rdata[1]]);
+    let weight = u16::from_be_bytes([answer.rdata[2], answer.rdata[3]]);
+    let port = u16::from_be_bytes([answer.rdata[4], answer.rdata[5]]);
+    let mut position = 6;
+    let target = decode_name(&answer.rdata, &mut position)?;
+    Some((priority, weight, port, target))
+}
+
+/// The DNS name carried as the rdata of a PTR answer.
+fn rdata_name(answer: &Answer) -> Option<String> {
+    if answer.rtype != TYPE_PTR {
+        return None;
+    }
+    let mut position = 0;
+    decode_name(&answer.rdata, &mut position)
+}
+
+/// The length-prefixed strings carried as the rdata of a TXT answer.
+fn txt_strings(answer: &Answer) -> Option<Vec<String>> {
+    if answer.rtype != TYPE_TXT {
+        return None;
+    }
+    let mut strings = Vec::new();
+    let mut position = 0;
+    while position < answer.rdata.len() {
+        let length = *answer.rdata.get(position)? as usize;
+        let start = position + 1;
+        let end = start + length;
+        strings.push(String::from_utf8_lossy(answer.rdata.get(start..end)?).into_owned());
+        position = end;
+    }
+    Some(strings)
+}
+
+fn has_complete_record_set(records: &[Answer], instance: &str, server_id: &str, port: u16) -> bool {
+    let expected_txt = format!("id={server_id}");
+    let Some(srv) = records
+        .iter()
+        .find(|answer| answer.name == instance && srv_port(answer) == Some(port))
+    else {
+        return false;
+    };
+    let Some((_, _, _, target)) = srv_fields(srv) else {
+        return false;
+    };
+    let txt = records.iter().any(|answer| {
+        answer.name == instance
+            && txt_strings(answer).is_some_and(|strings| strings.get(1) == Some(&expected_txt))
+    });
+    let address = records.iter().any(|answer| {
+        answer.name == target && (answer.rtype == TYPE_A || answer.rtype == TYPE_AAAA)
+    });
+    txt && address
 }
 
 fn free_tcp_port() -> u16 {
@@ -446,4 +511,151 @@ fn test_T_responder_lifecycle() {
         }
     }
     assert!(withdrew, "a goodbye withdraws the SRV record at TTL 0");
+}
+
+#[test]
+fn test_T_discovery_cases() {
+    // INTERFACE.md §15.3 T-14, T-15 (server half) and the server half of T-16:
+    // the published record set, the TXT order and the goodbye.
+    //
+    // T-15's degraded half needs UDP 5353 to be unavailable before the binary
+    // starts; `T-ci-restricted-host` asserts it in CI with an exclusive plain
+    // bind, so this host never reintroduces a colliding bind. What happens here
+    // is the forward record assertion every Tier-1 target runs: the socket
+    // binds 5353 beside the responder and reads the group replies looped back.
+    let required = std::env::var("MAPFI_REQUIRE_MDNS").is_ok_and(|value| value == "1");
+    let Some(observer) = observer() else {
+        if required {
+            panic!("the mDNS group cannot be joined on this target");
+        }
+        eprintln!("skipped (ENV-007): the mDNS group cannot be joined on this host");
+        return;
+    };
+
+    let server_id = "4f3a9c8e1d214a3bb1f0d2e6c7a59b01";
+    let name = format!("MapFi-Discovery-{}", std::process::id());
+    let instance = format!("{name}._mapfi-probe._tcp.local.");
+    let home = TempDir::new("discovery-cases");
+    let requested = free_tcp_port();
+    let live = start_serve_named(home, requested, &name, &[("MAPFI_SERVER_ID", server_id)]);
+    let printed = startup_port(&live.startup);
+    assert_eq!(printed, requested, "the SRV port is the bound port");
+
+    let mut buffer = [0u8; 9000];
+    let deadline = Instant::now() + Duration::from_secs(10);
+    let mut records: Vec<Answer> = Vec::new();
+    while Instant::now() < deadline
+        && !has_complete_record_set(&records, &instance, server_id, printed)
+    {
+        let Ok((size, _from)) = observer.recv_from(&mut buffer) else {
+            continue;
+        };
+        let Some((is_response, answers)) = parse_message(&buffer[..size]) else {
+            continue;
+        };
+        if is_response {
+            records.extend(answers);
+        }
+    }
+    assert!(
+        has_complete_record_set(&records, &instance, server_id, printed),
+        "a non-empty SRV, TXT and address answer set is required for {instance}"
+    );
+
+    // PTR: the service type maps to this instance at TTL 120, no cache-flush.
+    // Filter by the instance: other MapFi servers on the network answer too.
+    let ptr = records
+        .iter()
+        .find(|answer| {
+            answer.rtype == TYPE_PTR
+                && answer.name == "_mapfi-probe._tcp.local."
+                && rdata_name(answer).as_deref() == Some(instance.as_str())
+        })
+        .expect("the PTR record for this instance is announced");
+    assert_eq!(ptr.ttl, 120);
+    assert!(!ptr.cache_flush, "PTR carries cache-flush false");
+
+    // SRV: priority 0, weight 0, the bound port and a `.local.` target.
+    let srv = records
+        .iter()
+        .find(|answer| answer.name == instance && srv_port(answer) == Some(printed))
+        .expect("the SRV record is announced");
+    let (priority, weight, port, target) = srv_fields(srv).expect("SRV fields");
+    assert_eq!((priority, weight, port), (0, 0, printed));
+    assert!(target.ends_with(".local."), "SRV target {target}");
+    assert_eq!(srv.ttl, 120);
+    assert!(srv.cache_flush, "SRV carries cache-flush true");
+
+    // TXT: the §2.2 strings in their published order.
+    let txt = records
+        .iter()
+        .find(|answer| answer.name == instance && answer.rtype == TYPE_TXT)
+        .expect("the TXT record is announced");
+    assert_eq!(
+        txt_strings(txt).expect("TXT strings"),
+        vec![
+            "v=1".to_string(),
+            format!("id={server_id}"),
+            "proto=http/1.1".to_string(),
+            format!("name={name}"),
+        ]
+    );
+    assert_eq!(txt.ttl, 120);
+    assert!(txt.cache_flush, "TXT carries cache-flush true");
+
+    // A/AAAA: announced for the SRV target, no scope index on AAAA.
+    let mut addresses = 0;
+    for answer in records.iter().filter(|answer| answer.name == target) {
+        match answer.rtype {
+            TYPE_A => {
+                assert_eq!(answer.rdata.len(), 4, "an A record carries four bytes");
+                assert_ne!(
+                    answer.rdata,
+                    vec![0, 0, 0, 0],
+                    "an A record never carries the unspecified address"
+                );
+                assert!(answer.cache_flush);
+                addresses += 1;
+            }
+            TYPE_AAAA => {
+                assert_eq!(
+                    answer.rdata.len(),
+                    16,
+                    "an AAAA record carries no zone/scope index"
+                );
+                assert!(answer.cache_flush);
+                addresses += 1;
+            }
+            _ => {}
+        }
+    }
+    assert!(
+        addresses > 0,
+        "the target {target} carries an address record"
+    );
+
+    // T-14: the goodbye withdraws the owned records at TTL 0.
+    let (stderr, status) = live.stop();
+    assert!(status.success(), "SIGINT exits 0; stderr: {stderr}");
+    let deadline = Instant::now() + Duration::from_secs(5);
+    let mut said_goodbye = false;
+    while Instant::now() < deadline && !said_goodbye {
+        let Ok((size, _)) = observer.recv_from(&mut buffer) else {
+            continue;
+        };
+        let Some((is_response, answers)) = parse_message(&buffer[..size]) else {
+            continue;
+        };
+        if !is_response {
+            continue;
+        }
+        let srv_withdrawn = answers.iter().any(|answer| {
+            answer.name == instance && srv_port(answer) == Some(printed) && answer.ttl == 0
+        });
+        let txt_withdrawn = answers
+            .iter()
+            .any(|answer| answer.name == instance && answer.rtype == TYPE_TXT && answer.ttl == 0);
+        said_goodbye = srv_withdrawn && txt_withdrawn;
+    }
+    assert!(said_goodbye, "the goodbye withdraws SRV and TXT at TTL 0");
 }

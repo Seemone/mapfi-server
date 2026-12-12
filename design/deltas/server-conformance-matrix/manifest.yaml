@@ -402,3 +402,23 @@ effort:
   pre_impl: dc66c8b6b2f92f821206ccbfb42182365b3f5dcb
 branch: feature/server-conformance-matrix
 apply_authorization: grant e3243d (3/3)
+verify_log:
+  - {round: 0, attempt: 1, coverage: 93.0, coverage_scope: null, result: green, at: '2026-12-12T04:13:57+00:00'}
+escaped_defects:
+  - {round: 0, doc: design/deltas/server-conformance-matrix/phases/round-00-toolchain.md,
+  severity: misleads, summary: 'The round''s coverage-per-file gate is red on this
+    Homebrew rustc host even with the LLVM exports the design names: Homebrew builds
+    std from a /private/tmp tree that cargo-llvm-cov does not recognise as a sysroot,
+    so the report scores library/core/src/panic.rs at 0/4 lines and the rule''s helper
+    exits 1; an extra LLVM_COV_FLAGS filename exclusion is required and the design/ci
+    guide names only LLVM_COV/LLVM_PROFDATA.', what: 'The round''s coverage-per-file
+    gate is red on this Homebrew rustc host even with the LLVM exports the design
+    names: Homebrew builds std from a /private/tmp tree that cargo-llvm-cov does not
+    recognise as a sysroot, so the report scores library/core/src/panic.rs at 0/4
+    lines and the rule''s helper exits 1; an extra LLVM_COV_FLAGS filename exclusion
+    is required and the design/ci guide names only LLVM_COV/LLVM_PROFDATA.', location: 'Gate
+    table row coverage-per-file (and operational-guides/ci.md Configuration: ''exports
+    the coverage backend variables'')', found_by: cargo llvm-cov --json produced /private/tmp/rust-20250220-8253-84j5gu/rustc-1.85.0-src/library/core/src/panic.rs
+    at 0.00% (4 lines) and the rule's Coverage parsing helper exited 1; rerunning
+    with LLVM_COV_FLAGS='--ignore-filename-regex (/rustc/|/library/(core|alloc|std|panic_unwind)/|/compiler/rustc)'
+    turned it green, class: environmental, at: '2026-12-12T04:13:57+00:00'}
