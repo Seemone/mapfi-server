@@ -1,0 +1,100 @@
+F-SRV-bytes-regex:
+  value: ^[0-9]{1,10}$
+  doc: requirements.md
+F-SRV-capabilities:
+  value: '["download","ping"]'
+  doc: requirements.md
+F-SRV-config-env:
+  value: MAPFI_CONFIG, MAPFI_PORT, MAPFI_NAME, MAPFI_SERVER_ID, MAPFI_NIC_MBPS
+  doc: requirements.md
+F-SRV-config-mode:
+  value: '0600'
+  doc: requirements.md
+F-SRV-config-path:
+  value: dirs::config_dir()/mapfi/config.toml
+  doc: requirements.md
+F-SRV-content-type-json:
+  value: application/json; charset=utf-8
+  doc: requirements.md
+F-SRV-default-bytes:
+  value: 8388608
+  unit: bytes
+  doc: requirements.md
+F-SRV-default-port:
+  value: 8787
+  unit: tcp-port
+  doc: requirements.md
+F-SRV-golden-1k:
+  value: 2c4419c3928dfa611bb704708ec327c7f940e147cd6326e76a76663b8db28e07
+  doc: requirements.md
+F-SRV-golden-8m:
+  value: 52e635b324646a8e70a328efa85a66e9ba26bfb32022615e28748983c94cef67
+  doc: requirements.md
+F-SRV-golden-small:
+  value: adb3b5aefd00c0cf514656dfc4a42f0e59b245b7e9f59af6c237d0e1b76e7617
+  doc: requirements.md
+F-SRV-golden-small-n:
+  value: 16
+  unit: bytes
+  doc: requirements.md
+F-SRV-header:
+  value: 'X-Mapfi-Protocol: 1'
+  doc: requirements.md
+F-SRV-keepalive-timeout:
+  value: 30
+  unit: seconds
+  doc: requirements.md
+F-SRV-max-bytes:
+  value: 67108864
+  unit: bytes
+  doc: requirements.md
+F-SRV-max-client-conns:
+  value: 2
+  unit: concurrent-connections
+  doc: requirements.md
+F-SRV-max-downloads:
+  value: 4
+  unit: concurrent-downloads
+  doc: requirements.md
+F-SRV-min-bytes:
+  value: 1024
+  unit: bytes
+  doc: requirements.md
+F-SRV-mul:
+  value: '0x2545F4914F6CDD1D'
+  doc: requirements.md
+F-SRV-protocol:
+  value: 1
+  unit: version
+  doc: requirements.md
+F-SRV-read-header-timeout:
+  value: 5
+  unit: seconds
+  doc: requirements.md
+F-SRV-seed:
+  value: '0x9E3779B97F4A7C15'
+  doc: requirements.md
+F-SRV-shutdown-drain:
+  value: 2
+  unit: seconds
+  doc: requirements.md
+F-SRV-status-method-not-allowed:
+  value: 405
+  unit: http-status
+  doc: requirements.md
+F-SRV-warmup-bytes:
+  value: 1048576
+  unit: bytes
+  doc: requirements.md
+F-SRV-warmup-max:
+  value: 4194304
+  unit: bytes
+  doc: requirements.md
+F-SRV-warmup-min:
+  value: 262144
+  unit: bytes
+  doc: requirements.md
+F-SRV-write-timeout:
+  value: 30
+  unit: seconds
+  doc: requirements.md

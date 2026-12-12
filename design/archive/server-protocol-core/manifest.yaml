@@ -2,7 +2,7 @@ id: server-protocol-core
 title: v1 HTTP protocol core, config and selftest
 priority: high
 lane: full
-maturity: held
+maturity: merged
 baseline: e97479402331483c22834da4a2fae8c18eb3e18c
 footprint:
   assumes: []
@@ -413,6 +413,9 @@ escaped_defects:
     found_by: coverage-per-file helper exit 1 on coverage.json from the default toolchain; cargo llvm-cov report --show-instantiations lists core/src/panic.rs 0.00%
     class: environmental
     at: '2026-12-11T18:11:46+00:00'
+landed:
+  commits:
+  - cac5269d1939da122740f6c48546aa2672345f50
 held:
   branch: roadmap/server-m1
   tip: 70c082b4495942ae63dee62a5216760b5c92b6ff
@@ -448,6 +451,6 @@ held:
   landing_verify:
     ran: []
     unverified: no round-00 gate table in effect
-landed:
-  commits:
-  - cac5269d1939da122740f6c48546aa2672345f50
+  merged: '2026-12-12T04:36:23+00:00'
+  verified: null
+  unverified: no round-00 gate table in effect on the result; each delta was verified by its own apply and again on landing on the roadmap branch

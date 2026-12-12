@@ -18,12 +18,3 @@ deltas:
   intersecting:
     assumes: []
     changes: []
-- id: server-protocol-core
-  title: v1 HTTP protocol core, config and selftest
-  priority: high
-  maturity: held
-  baseline: e97479402331483c22834da4a2fae8c18eb3e18c
-  flag: clean
-  intersecting:
-    assumes: []
-    changes: []
