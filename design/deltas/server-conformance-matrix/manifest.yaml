@@ -404,6 +404,7 @@ branch: feature/server-conformance-matrix
 apply_authorization: grant e3243d (3/3)
 verify_log:
   - {round: 0, attempt: 1, coverage: 93.0, coverage_scope: null, result: green, at: '2026-12-12T04:13:57+00:00'}
+  - {round: 1, attempt: 1, coverage: 93.25, coverage_scope: null, result: green, at: '2026-12-12T04:35:25+00:00'}
 escaped_defects:
   - {round: 0, doc: design/deltas/server-conformance-matrix/phases/round-00-toolchain.md,
   severity: misleads, summary: 'The round''s coverage-per-file gate is red on this
@@ -422,3 +423,29 @@ escaped_defects:
     at 0.00% (4 lines) and the rule's Coverage parsing helper exited 1; rerunning
     with LLVM_COV_FLAGS='--ignore-filename-regex (/rustc/|/library/(core|alloc|std|panic_unwind)/|/compiler/rustc)'
     turned it green, class: environmental, at: '2026-12-12T04:13:57+00:00'}
+  - {round: 1, doc: design/deltas/server-conformance-matrix/specifications.md, severity: clarification,
+  summary: 'The conformance-suite section places the mDNS TXT/SRV/A/AAAA capture helper
+    in tests/contract_matrix.rs while also requiring T-discovery-cases to reuse the
+    existing discovery suite; integration-test files are separate crates and cannot
+    import one another, so the helper can only live where the case is.', what: 'The
+    conformance-suite section places the mDNS TXT/SRV/A/AAAA capture helper in tests/contract_matrix.rs
+    while also requiring T-discovery-cases to reuse the existing discovery suite;
+    integration-test files are separate crates and cannot import one another, so the
+    helper can only live where the case is.', location: specifications.md#Conformance
+    suite (bullet 10) and implementation.md#Module & File Layout (tests/contract_matrix.rs
+    row), found_by: 'tests/contract_matrix.rs cannot `mod` code from tests/selftest_discovery.rs,
+    so T-discovery-cases was implemented in tests/selftest_discovery.rs with that
+    file''s existing capture helpers (as the brief directs: reuse the authoritative
+    suites).', class: design-internal, at: '2026-12-12T04:35:25+00:00'}
+  - {round: 1, doc: design/deltas/server-conformance-matrix/implementation.md, severity: clarification,
+  summary: 'The layout and New surface name `contract_matrix` and `selftest_verdict`
+    as entry points of tests/contract_matrix.rs, but the Testing Plan proves a row
+    only through a test whose name carries the row id, so the cases ship as `test_T_*`
+    functions and no such helper entry points exist.', what: 'The layout and New surface
+    name `contract_matrix` and `selftest_verdict` as entry points of tests/contract_matrix.rs,
+    but the Testing Plan proves a row only through a test whose name carries the row
+    id, so the cases ship as `test_T_*` functions and no such helper entry points
+    exist.', location: implementation.md#Module & File Layout + specifications.md#New
+    surface, found_by: 'The row-id-in-test-name convention: any helper would need
+    a row-named test wrapper anyway, and a helper-only entry point would leave T-golden-payload/T-golden-json/T-warmup-streams/T-wiring-binary/T-upstream-wiring
+    unproven.', class: design-internal, at: '2026-12-12T04:35:25+00:00'}
