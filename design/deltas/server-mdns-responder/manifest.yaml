@@ -442,6 +442,7 @@ held:
     src/cli.rs:
     - server-protocol-core
     - server-mdns-responder
+    - server-conformance-matrix
     src/discovery.rs:
     - server-mdns-responder
     src/discovery/net.rs:
@@ -453,6 +454,7 @@ held:
     - server-mdns-responder
     tests/selftest_discovery.rs:
     - server-mdns-responder
+    - server-conformance-matrix
   stack: roadmap:server-m1
   landing_verify:
     ran: []

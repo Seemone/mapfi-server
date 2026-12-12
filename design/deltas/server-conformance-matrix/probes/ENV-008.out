@@ -1,2 +1,2 @@
-# probe ENV-008 · 2026-12-12T03:14:31Z · exit 0 · runs auto · sha 5a2b6f477fdd
-baseline greenfield: no Cargo.toml, no src/, no tests/; tracked .rs files=0
+# probe ENV-008 · 2026-12-12T03:54:03Z · exit 0 · runs auto · sha 9f6327139943
+baseline carries the upstream members: mapfi-server package, selftest report, payload generator, responder with degraded mode
