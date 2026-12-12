@@ -12,6 +12,7 @@ The skeleton is the one the protocol-core member establishes. This member verifi
 | type-check | `cargo check --workspace --all-targets --all-features --locked` | green |
 | test-baseline | `timeout 300s cargo test --workspace --locked --quiet` | green |
 | test | `timeout 300s cargo llvm-cov --workspace --locked --json --output-path coverage.json --fail-under-lines 80` | green |
+| coverage-per-file | the rule's Coverage parsing helper over `coverage.json`, run after the `test` gate here and in every Tier-1 job | green |
 
 ## Ordering
 

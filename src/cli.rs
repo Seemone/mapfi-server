@@ -355,7 +355,22 @@ pub struct SelftestCheck {
 pub struct SelftestReport {
     pub protocol: u32,
     pub ok: bool,
+    /// The report-level verdict restated as a predicate (`F-SCM-all-ok`): true
+    /// exactly when every `checks[].ok` is true and a `discovery` entry is
+    /// present and ok. A degraded discovery entry is a passing entry, so it
+    /// keeps this true; only a failing or absent entry clears it.
+    pub all_ok: bool,
     pub checks: Vec<SelftestCheck>,
+}
+
+/// Recomputes the report-level verdict from its parts.
+///
+/// `discovery` is the report's `discovery` entry when one is present. The
+/// report always emits it, so `all_ok` equals [`SelftestReport::ok`] for a real
+/// run; the parameter exists so the absent case — which no real report emits —
+/// can be exercised on a synthetic `checks` vector.
+pub fn all_ok(checks: &[SelftestCheck], discovery: Option<&SelftestCheck>) -> bool {
+    checks.iter().all(|check| check.ok) && discovery.is_some_and(|entry| entry.ok)
 }
 
 /// Process exit status of a selftest run: `0` exactly when the report is ok.
@@ -387,9 +402,12 @@ pub fn build_selftest_report(
         txt_check(&observed.txt),
     ];
     let ok = checks.iter().all(|check| check.ok);
+    let discovery = checks.iter().find(|check| check.name == "discovery");
+    let all_ok = all_ok(&checks, discovery);
     SelftestReport {
         protocol: PROTOCOL_VERSION,
         ok,
+        all_ok,
         checks,
     }
 }
@@ -990,5 +1008,55 @@ mod tests {
             .find(|check| check.name == "ping.fields")
             .expect("ping.fields is reported");
         assert!(!fields.ok);
+    }
+
+    #[test]
+    fn test_T_upstream_wiring_unit_all_ok_restates_the_verdict() {
+        let healthy = build_selftest_report(&healthy_observations(), &GOLDEN);
+        assert!(healthy.all_ok, "a green report is all-ok");
+        assert_eq!(healthy.all_ok, healthy.ok, "the two verdicts agree");
+        let discovery = healthy
+            .checks
+            .iter()
+            .find(|check| check.name == "discovery")
+            .cloned()
+            .expect("the real report always carries discovery");
+        assert_eq!(all_ok(&healthy.checks, Some(&discovery)), healthy.ok);
+
+        // A failing check clears the verdict.
+        let mut failing = healthy.checks.clone();
+        let ping = failing
+            .iter_mut()
+            .find(|check| check.name == "ping.status")
+            .expect("ping.status is reported");
+        ping.ok = false;
+        assert!(!all_ok(&failing, Some(&discovery)));
+        let failed = build_selftest_report(
+            &healthy_observations(),
+            &ExpectedDigests {
+                default_sha256: "0000000000000000000000000000000000000000000000000000000000000000",
+                min_sha256: GOLDEN.min_sha256,
+            },
+        );
+        assert!(!failed.all_ok);
+        assert_eq!(failed.all_ok, failed.ok);
+
+        // A degraded discovery entry is a passing entry and keeps the verdict.
+        let mut degraded_observations = healthy_observations();
+        degraded_observations.discovery =
+            MulticastStatus::degraded("bind udp 5353: address already in use");
+        let degraded = build_selftest_report(&degraded_observations, &GOLDEN);
+        let entry = degraded
+            .checks
+            .iter()
+            .find(|check| check.name == "discovery")
+            .expect("discovery is reported");
+        assert!(entry.ok);
+        assert!(entry.detail.starts_with("degraded:"));
+        assert!(all_ok(&degraded.checks, Some(entry)));
+        assert!(degraded.all_ok, "a degraded mode is not a matrix failure");
+
+        // An absent discovery entry cannot be all-ok (no real report emits it).
+        assert!(!all_ok(&healthy.checks, None));
     }
 }

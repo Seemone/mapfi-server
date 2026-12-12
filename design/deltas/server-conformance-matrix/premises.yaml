@@ -1,5 +1,5 @@
 - id: ENV-008
-  claim: At the pinned baseline the checkout contains no Cargo.toml, no src/ directory, no tests/ directory and no tracked Rust source files.
+  claim: At the pinned baseline the checkout already carries the two upstream members as one `mapfi-server` package — src/cli.rs builds the selftest report, src/protocol.rs generates the payload, src/discovery.rs serves the mDNS responder with its degraded mode, and tests/conformance.rs and tests/selftest_discovery.rs exercise them.
   kind: repo
   status: probe
   runs: auto

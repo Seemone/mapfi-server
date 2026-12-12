@@ -2,7 +2,37 @@ id: server-conformance-matrix
 title: Golden vectors, contract tests and cross-OS CI matrix
 priority: high
 lane: full
-maturity: golden
+maturity: applying
+applying:
+  date: '2026-12-12'
+  rounds: 2
+  closed_at: '2026-12-12T03:58:31Z'
+  apply_review_path: full
+  review_record:
+    findings:
+      R1-1: 1797046957
+      R1-2: 1797046957
+      R1-3: 1797046957
+      R1-4: 1797046957
+      R1-5: 1797046957
+      R1-6: 1797046957
+      R1-7: 1797046957
+      R1-8: 1797046957
+      R1-9: 1797046957
+      R1-10: 1797046957
+      R1-11: 1797046957
+      R1-12: 1797046957
+      R1A-1: 1797046957
+      R1A-2: 1797046957
+      R2-1: 1797047910
+      R2-2: 1797047910
+      R2A-1: 1797047910
+    intent_findings: []
+    intent:
+      top: ffec2e4a1bcc6165
+      amendments: 0
+      amendments_sha: e3b0c44298fc1c14
+  sha: 3e62d65b8d544941
 review:
   rounds: 4
   lane: full
@@ -171,8 +201,8 @@ review:
   resolutions:
     R1-1:
       outcome: fixed
-      reason: 'Redefined F-SCM-all-ok as the in-process verdict the selftest can compute (every checks[].ok
-        true and a present, ok discovery entry; coexists with ok, not an alias); named the writer row
+      reason: 'Redefined F-SCM-all-ok as the field restating the report-level ok predicate (every checks[].ok
+        true, the discovery entry present and ok; coexists with ok, not an alias); named the writer row
         as src/cli.rs external-ref planned-modified in implementation.md#Module & File Layout; added RQ-SRV-001/RQ-SRV-005
         to Relied-on and manifest assumes; T-upstream-wiring now fails an alias. Carry-forward: the gate
         flags the src/cli.rs and tests/common/golden.rs file-plan rows as out-of-brief, though R1-1/R1-3
@@ -181,8 +211,9 @@ review:
       round: 1
     R1-10:
       outcome: fixed
-      reason: 'Stated the timeout wrapper is substituted per OS: gtimeout on macOS and GNU timeout on
-        the Windows jobs, which run under Git Bash (shell: bash); the round-00 text says the same.'
+      reason: 'Stated that each job provides the timeout wrapper it needs instead of assuming it: macOS coreutils
+        (gtimeout), the llvm-tools-preview component or LLVM_COV/LLVM_PROFDATA for coverage, and the job timeout-minutes
+        bound on the Windows jobs.'
       round: 1
     R1-11:
       outcome: fixed
@@ -209,8 +240,8 @@ review:
       outcome: fixed
       reason: "Stated the one vector table physically lives in tests/common/golden.rs (added as a planned\
         \ row in implementation.md#Module & File Layout) consumed by both test binaries, and took RL-001's\
-        \ reuse branch: payload golden values reused from the protocol-core member, this delta adding\
-        \ only the \xA715.2 hello/error JSON."
+        \ transcription branch: the fixture transcribes the §15.1 payload values and the §15.2 hello/error\
+        \ JSON from INTERFACE.md."
       round: 1
     R1-4:
       outcome: fixed
@@ -226,8 +257,8 @@ review:
       round: 1
     R1-6:
       outcome: fixed
-      reason: 'Added one sentence: the harness picks a free TCP port, passes it as MAPFI_PORT, and asserts
-        hello and SRV advertise that port.'
+      reason: 'Added one sentence: the harness starts the binary with `--port 0` and reads the bound ip:port
+        from the startup line, asserting hello and SRV advertise that address.'
       round: 1
     R1-7:
       outcome: fixed
@@ -294,8 +325,8 @@ review:
       round: 2
     R2A-2:
       outcome: fixed
-      reason: Named the all_ok(checks, discovery) helper in src/cli.rs and the synthetic report fixture
-        in tests/contract_matrix.rs as T-upstream-wiring's concrete carrier.
+      reason: 'Named the all_ok(checks: &[SelftestCheck], discovery: Option<&SelftestCheck>) helper in src/cli.rs
+        and the synthetic checks fixture in src/cli.rs as T-upstream-wiring''s concrete carrier.'
       round: 2
     R3-1:
       outcome: fixed
@@ -366,3 +397,55 @@ authoring:
     verified: true
     model: smartrouter/hy4-flash
     label: Author server-conformance-matrix delta
+effort:
+  started: 2026-12-12T03:15:24+00:00
+  pre_impl: dc66c8b6b2f92f821206ccbfb42182365b3f5dcb
+branch: feature/server-conformance-matrix
+apply_authorization: grant e3243d (3/3)
+verify_log:
+  - {round: 0, attempt: 1, coverage: 93.0, coverage_scope: null, result: green, at: '2026-12-12T04:13:57+00:00'}
+  - {round: 1, attempt: 1, coverage: 93.25, coverage_scope: null, result: green, at: '2026-12-12T04:35:25+00:00'}
+escaped_defects:
+  - {round: 0, doc: design/deltas/server-conformance-matrix/phases/round-00-toolchain.md,
+  severity: misleads, summary: 'The round''s coverage-per-file gate is red on this
+    Homebrew rustc host even with the LLVM exports the design names: Homebrew builds
+    std from a /private/tmp tree that cargo-llvm-cov does not recognise as a sysroot,
+    so the report scores library/core/src/panic.rs at 0/4 lines and the rule''s helper
+    exits 1; an extra LLVM_COV_FLAGS filename exclusion is required and the design/ci
+    guide names only LLVM_COV/LLVM_PROFDATA.', what: 'The round''s coverage-per-file
+    gate is red on this Homebrew rustc host even with the LLVM exports the design
+    names: Homebrew builds std from a /private/tmp tree that cargo-llvm-cov does not
+    recognise as a sysroot, so the report scores library/core/src/panic.rs at 0/4
+    lines and the rule''s helper exits 1; an extra LLVM_COV_FLAGS filename exclusion
+    is required and the design/ci guide names only LLVM_COV/LLVM_PROFDATA.', location: 'Gate
+    table row coverage-per-file (and operational-guides/ci.md Configuration: ''exports
+    the coverage backend variables'')', found_by: cargo llvm-cov --json produced /private/tmp/rust-20250220-8253-84j5gu/rustc-1.85.0-src/library/core/src/panic.rs
+    at 0.00% (4 lines) and the rule's Coverage parsing helper exited 1; rerunning
+    with LLVM_COV_FLAGS='--ignore-filename-regex (/rustc/|/library/(core|alloc|std|panic_unwind)/|/compiler/rustc)'
+    turned it green, class: environmental, at: '2026-12-12T04:13:57+00:00'}
+  - {round: 1, doc: design/deltas/server-conformance-matrix/specifications.md, severity: clarification,
+  summary: 'The conformance-suite section places the mDNS TXT/SRV/A/AAAA capture helper
+    in tests/contract_matrix.rs while also requiring T-discovery-cases to reuse the
+    existing discovery suite; integration-test files are separate crates and cannot
+    import one another, so the helper can only live where the case is.', what: 'The
+    conformance-suite section places the mDNS TXT/SRV/A/AAAA capture helper in tests/contract_matrix.rs
+    while also requiring T-discovery-cases to reuse the existing discovery suite;
+    integration-test files are separate crates and cannot import one another, so the
+    helper can only live where the case is.', location: specifications.md#Conformance
+    suite (bullet 10) and implementation.md#Module & File Layout (tests/contract_matrix.rs
+    row), found_by: 'tests/contract_matrix.rs cannot `mod` code from tests/selftest_discovery.rs,
+    so T-discovery-cases was implemented in tests/selftest_discovery.rs with that
+    file''s existing capture helpers (as the brief directs: reuse the authoritative
+    suites).', class: design-internal, at: '2026-12-12T04:35:25+00:00'}
+  - {round: 1, doc: design/deltas/server-conformance-matrix/implementation.md, severity: clarification,
+  summary: 'The layout and New surface name `contract_matrix` and `selftest_verdict`
+    as entry points of tests/contract_matrix.rs, but the Testing Plan proves a row
+    only through a test whose name carries the row id, so the cases ship as `test_T_*`
+    functions and no such helper entry points exist.', what: 'The layout and New surface
+    name `contract_matrix` and `selftest_verdict` as entry points of tests/contract_matrix.rs,
+    but the Testing Plan proves a row only through a test whose name carries the row
+    id, so the cases ship as `test_T_*` functions and no such helper entry points
+    exist.', location: implementation.md#Module & File Layout + specifications.md#New
+    surface, found_by: 'The row-id-in-test-name convention: any helper would need
+    a row-named test wrapper anyway, and a helper-only entry point would leave T-golden-payload/T-golden-json/T-warmup-streams/T-wiring-binary/T-upstream-wiring
+    unproven.', class: design-internal, at: '2026-12-12T04:35:25+00:00'}
