@@ -558,8 +558,13 @@ impl<T: Transport, C: Clock> MdnsResponder<T, C> {
                 announced.push(interface.clone());
             }
         }
-        self.announced = announced;
+        self.announced = announced.clone();
         self.announced_addresses = snapshot;
+        // A failed tunnel or loopback send must not turn a successful announcement
+        // on the real LAN interface into a global failure.
+        if !announced.is_empty() {
+            return Ok(());
+        }
         match first_error {
             Some(error) => Err(error),
             None => Ok(()),

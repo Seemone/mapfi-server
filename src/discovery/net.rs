@@ -91,11 +91,11 @@ pub fn eligible_interfaces() -> Vec<Interface> {
         Err(_) => return interfaces,
     };
     for entry in entries {
-        if !entry.is_oper_up() {
+        if !entry.is_oper_up() || entry.is_p2p {
             continue;
         }
         let address = entry.ip();
-        if address.is_unspecified() {
+        if address.is_unspecified() || address.is_loopback() {
             continue;
         }
         match interfaces
