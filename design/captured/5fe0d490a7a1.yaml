@@ -1,0 +1,23 @@
+# product-architect: an outside change, captured (docs/specs/2026-10-27-outside-changes.md)
+unit: 847ef8f830c253f6be0eeb6639d49e80e88b8b55
+base: da9a98f336a8bd1e01b121b064a5c47c66d1a584
+kind: run
+commits:
+- 43c3f2eea0e2750f6a5f5d04c0e06ac677c3d807
+- 62858c5f18d65c61ef6d62acbe60baec680b06da
+- 847ef8f830c253f6be0eeb6639d49e80e88b8b55
+author: Simone Caldana
+date: '2026-12-21T12:03:22+01:00'
+subjects:
+- 'chore(product-architect): regenerate registry.yaml after merging held roadmap-server-m1'
+- 'design(roadmap server-m1): landed'
+- 'fix: skip loopback and point-to-point interfaces in mDNS announce'
+files:
+- src/discovery.rs
+- src/discovery/net.rs
+outcomes:
+- group: skip-loopback-and-point-to-point-interfaces-in-m
+  outcome: delta
+  delta: skip-loopback-and-point-to-point-interfaces-in-m
+recorded_by: Simone Caldana
+at: '2026-12-21'
