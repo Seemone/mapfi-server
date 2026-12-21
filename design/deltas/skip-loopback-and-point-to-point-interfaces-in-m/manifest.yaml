@@ -1,0 +1,153 @@
+id: skip-loopback-and-point-to-point-interfaces-in-m
+title: Skip non-LAN interfaces when announcing
+priority: low
+maturity: golden
+review:
+  rounds: 2
+  lane: light
+  verdict: golden-ready
+  date: '2026-12-21'
+  timing:
+    total_elapsed_s: 3267.8
+    total_tokens: 73124540
+    rounds:
+    - n: 1
+      kind: round-1
+      elapsed_s: 490.3
+      tokens: null
+      tokens_source: opencode-db
+      subagent_tokens:
+        cache_creation: 0
+        cache_read: 1374208
+        cost: 0.0
+        dispatches: 1
+        input: 88749
+        labels:
+        - server delta review round 1
+        measured: 1
+        messages: 0
+        models:
+        - smartrouter/deepseek-v4.1-flash#default
+        output: 56065
+        partial: 0
+        total: 1519022
+        unpriceable: {}
+      main_tokens:
+        cache_creation: 0
+        cache_read: 2030848
+        cost: 0.0
+        input: 5104
+        messages: 7
+        models:
+        - smartrouter/hy4-flash
+        output: 1912
+        reasoning: 764
+        total: 2037864
+      findings: 3
+      blockers: 3
+      introduced_by_fix: 0
+      subagents: []
+    - n: 2
+      kind: fix-verification
+      elapsed_s: 145.7
+      tokens: null
+      tokens_source: opencode-db
+      subagent_tokens:
+        input: 1134851
+        output: 336072
+        cache_creation: 0
+        cache_read: 33269341
+        messages: 0
+        models:
+        - smartrouter/deepseek-v4.1-flash#default
+        - smartrouter/deepseek-v4.1-flash#low
+        - smartrouter/hy4-flash#high
+        dispatches: 6
+        measured: 6
+        partial: 0
+        cost: 0.0
+        labels:
+        - App delta review round 1
+        - Fix app delta review findings
+        - Fix server split fallout
+        - server amendment propagation
+        - server delta fix round 1
+        - server fix verification round 2
+        unpriceable: {}
+        total: 34740264
+      main_tokens:
+        input: 63877
+        output: 25337
+        cache_creation: 0
+        cache_read: 34738176
+        messages: 95
+        models:
+        - smartrouter/hy4-flash
+        cost: 0.0
+        reasoning: 10949
+        total: 34827390
+      findings: 1
+      blockers: 0
+      introduced_by_fix: 0
+      subagents: []
+  promotion_declined:
+    findings:
+    - R1-1
+    - R1-2
+    - R1-3
+    reason: 'captured delta: the code already landed on trunk; the gate keeps the light lane (its recommended
+      answer) and records the call'
+  resolutions:
+    R1-1:
+      outcome: fixed
+      reason: Added src/discovery/net.rs to the file plan as the captured change already on trunk, regenerated
+        touched-requirements.md with net.rs rows and corrected the RQ-SRV-012 rationale, and updated intent-routes.md
+        C1.2.
+      round: 1
+    R1-2:
+      outcome: fixed
+      reason: 'Recorded RQ-SRV-010 as modify with the quoted outcome sentence and Call made line, added
+        the corrected Discovery component design section, moved RQ-SRV-001 to assumes, filled dispositions,
+        and updated the RDS/checklist/summary marker; open: split-interview for 502-word RQ-SRV-010 cannot
+        be recorded in intent.md from the fix pass.'
+      round: 1
+    R1-3:
+      outcome: fixed
+      reason: Planned the Rust unit tests in src/discovery.rs and src/discovery/net.rs test modules, specified
+        the pure filter helper eligible_from_entries seam for T-iface-filter, and updated T-iface-filter/T-one-lan-success
+        rows to name their Rust test location and RQ-SRV-010.
+      round: 1
+    R3-1:
+      outcome: deferred
+      round: 2
+      known_clarification: true
+      reason: 'known clarification: from round 2 only blockers go to the fixer, so it is recorded, not
+        fixed'
+  dev_rules_sha: {}
+  sha: e9e1e192a947227b
+lane: light
+baseline: 094e3edb0509de9cc1d5f0f5c2b01af14764c737
+footprint:
+  assumes:
+  - RQ-SRV-001
+  changes:
+  - {id: RQ-SRV-010, op: split, parts: [{id: RQ-SRV-010.1, words: 126, sha256: eaa7f2012b37fc12052568376c377a435396632b6d0615593493b477f1289feb}, {id: RQ-SRV-010.2, words: 212, sha256: c1f0ab1bfdc8bae6e86917c497ae6b370917a5fed0d8b5acc3dc48d96e79f935}, {id: RQ-SRV-010.3, words: 164, sha256: f17360b9d6128da141b088216afbe9ac8ec120664749a17afca19725c38a293f}]}
+  - {id: RQ-SRV-010.3, op: modify}
+  - id: RQ-001
+    op: add
+  - {id: spec:specifications#discovery-component-design, op: modify}
+pins:
+  harness: opencode
+  intent: v1
+  size_guard: v2
+  single_source: v1
+  headroom: v1
+  touched: v1
+  authoring: v1
+  author_dispatch: v1
+  probe_kits: v1
+  premises: v2
+origin: capture
+landed:
+  commits:
+  - 847ef8f

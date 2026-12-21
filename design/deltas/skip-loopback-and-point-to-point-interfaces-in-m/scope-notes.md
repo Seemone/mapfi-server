@@ -1,0 +1,6 @@
+## Calls made on your behalf
+
+The author settled these on your behalf (an outcome sentence of your intent forced the change, or the intent had to win a doubt). Reverse one by amending the intent.
+
+- modified RQ-SRV-010 (split into RQ-SRV-010.1/.2/.3) and spec:specifications#discovery-component-design because the outcome "A successful announcement on a real LAN interface is reported as success even when a loopback...
+- modified RQ-SRV-010.3 because the intent's quoted outcome sentence "A successful announcement on a real LAN interface is reported as success even when a loopback, point-to-point or tunnel interface fails to send." for...
