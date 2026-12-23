@@ -59,7 +59,7 @@
 |---|---|---|
 | FR-1 | AR session with mesh reconstruction | On iPhone 15 Pro use `sceneReconstruction = .meshWithClassification`; degrade to `.mesh`, then to vertical planes. |
 | FR-2 | Metric tracking | `ARFrame.camera.transform` translation recorded in meters, no GPS. |
-| FR-3 | Wall extraction | `.wall` mesh faces (or vertical `ARPlaneAnchor` in fallback) rasterized into the 2D grid with 12 cm thickness. |
+| FR-3 | Wall extraction | `.wall` mesh faces (or vertical `ARPlaneAnchor` in fallback) rasterized into the 2D grid with 12 cm thickness. Maps show only clear walls, as straight lines along the floor's two main wall directions. |
 | FR-4 | Distance-based sampling | At most one sample per **0.5 m** of movement, not per time interval; a step taken while a probe runs creates no sample, and the next probe starts from the latest position; standing still generates no new samples. |
 | FR-5 | Active probe | At each sample measure downstream throughput and RTT to the wired server; a discarded warm-up burst precedes each download; one probe at a time; the download stops at the payload size or 2 s after its first data and its speed comes from the bytes received; no data within 5 s is stored as missing data. Wire details in [`INTERFACE.md`](INTERFACE.md) §4, §6. |
 | FR-6 | Heatmap | IDW interpolation (radius 1.5 m, exponent 2) over traversed cells only; user selects metric (down / RTT / `quality_ratio`). |
@@ -73,7 +73,7 @@
 | FR-14 | Mesh grouping | Default view groups links by SSID and lists member BSSIDs; a toggle shows each BSSID separately. The *All links* view aggregates every sample of a floor. |
 | FR-15 | Floors | `CMAltimeter` relative altitude; baseline established at session/floor start; a sustained ±2.5 m change creates/selects a floor with hysteresis, manual override always available. Each floor has its own grid, trace, walls, and ARKit frame. |
 | FR-16 | Incremental refinement | Each new sample updates only grid cells within the heatmap radius; per-cell aggregates (weighted sum, weight sum, contributing count) are maintained so old data is never discarded. Heatmap revision number and "refining…" indicator shown in UI. |
-| FR-17 | Confidence | Cells show participating sample count (opacity ramp + tooltip). A revisited cell gains confidence; it does not get overwritten by the latest sample. |
+| FR-17 | Confidence | Cells show participating sample count (tooltip and VoiceOver). A revisited cell gains confidence; it does not get overwritten by the latest sample. |
 | FR-18 | Rebuild on config change | Changing radius, exponent, metric, link filter, or floor replays the stored samples to recompute a reproducible grid. Export uses this replayed grid. |
 | FR-19 | Calibration | For each network name (for a link without a name, each `link_key`), a 5-probe calibration near the AP yields `baseline_mbps` (median of the last 4). `quality_ratio = down_mbps / baseline_mbps`; null when uncalibrated — never substitute `nic_mbps` or a guess. Baseline is stored on-device and exported. A calibration download is at most the larger of the maximum payload size and 32 MiB, within the server's limit, and stops at the same 2 s as a sample's. Calibration and recording never run together. |
 
@@ -87,7 +87,7 @@
 - **Memory:** grid max 800×800 cells at 10 cm (~40 m per side); beyond that, warn and reduce resolution. Per-cell aggregate is 3 × `Float64` + count.
 - **Privacy:** no camera frame, position, or WiFi datum ever leaves the device; only HTTP requests to the LAN server. The app has the Access Wi-Fi Information entitlement and asks for location permission only so iOS returns SSID and BSSID; it never reads a position. The server logs nothing containing client data.
 - **Power:** AR + network in foreground only; no background activity.
-- **Accessibility:** VoiceOver labels on controls; heatmap distinguishable in grayscale (use luminance, not hue alone).
+- **Accessibility:** VoiceOver labels on controls; the heatmap uses five traffic-light colours, explained by a legend with their limits, and need not be readable without colour.
 - **Offline behavior:** if no server is discovered and manual connection fails, surveys can still record position/link/floor with `status = unavailable` for quality fields; the UI must say so explicitly.
 - **Server portability (normative, [`INTERFACE.md`](INTERFACE.md) §8):** builds and runs on any stable-Rust OS target with `std`, TCP, and UDP multicast — Linux (glibc/musl, x86_64/aarch64), macOS, Windows, BSDs. Pure-Rust in-process mDNS responder; no OS daemon, no shelling out to OS utilities, no hardcoded config paths, no admin install. If UDP 5353 cannot be bound (sandbox/restricted container), the server still runs in HTTP-only mode with manual discovery and a clear diagnostic. Native Avahi/Bonjour adapters, if ever added, are optional feature flags, never required.
 
@@ -162,7 +162,7 @@ count(c) = |S|
 - Cells with `count = 0` are `.unknown` (no color); wall cells are never colored.
 - On a new sample, only cells within `R` are updated by adding `w`, `w·v`, and `1` to their aggregates. Full replay from raw samples happens on config/filter change and before export.
 - Since the floor diagram is on the XZ plane, `dist` is 2D within the floor's local frame.
-- Downstream: red = low; RTT: red = high (luminance ramp, grayscale-safe).
+- Downstream: red = low; RTT: red = high (five flat colours at 20, 40, 60 and 80% of the network's baseline, or at equal fifths of a fixed scale without one).
 
 ### Key technical choices
 
@@ -209,7 +209,7 @@ sample_id,t_ms,floor_id,x_m,y_m,z_m,alt_m,link_key,ssid,bssid,link_stable,warmup
 - `streams`: 1–4 (1 = normal mode).
 - `baseline_mbps` / `quality_ratio`: per-network calibrated reference and normalized quality; empty when uncalibrated.
 
-**`heatmap.png`** — top-down view of the selected floor/link/metric, with legend and *unmeasured* hatch.
+**`heatmap.png`** — top-down view of the selected floor/link/metric, turned and framed as on the result screen, with wall lines, a five-colour legend band without numbers and *unmeasured* hatch.
 
 **`session.json` (optional in v1, recommended for v1.1)** — walls, samples, settings, link-switch events, floor baselines and export provenance. This is the hook for the temporal "before/after router move" comparison in §12.
 
@@ -218,8 +218,8 @@ sample_id,t_ms,floor_id,x_m,y_m,z_m,alt_m,link_key,ssid,bssid,link_stable,warmup
 ## 8. Screens
 
 1. **Setup** — discovered server list (name, id suffix, RTT) + manual host/port; *Connect* test; link status (SSID/BSSID or *unknown*); *Calibrate this network* button (near-AP baseline).
-2. **Survey (live)** — AR view on top, mini-map below, sample counter, floor selector, active link badge, tracking status, *Stop*; transient "Switched network" and "Refining…" indicators.
-3. **Result** — top-down map, metric selector (down / RTT / quality ratio), floor selector, link filter (All / by SSID / by BSSID), "5 worst spots" list, export buttons, "not calibrated" badge where applicable.
+2. **Survey (live)** — map, with the AR view above it on demand, sample counter, floor selector, badge with network name and BSSID, tracking status, *Stop*; transient "Switched network" and "Refining…" indicators. The map is unmirrored, straightened once a wall direction is clear, and turned 90° by a button.
+3. **Result** — top-down map zoomed to the walked area, with walls and the same 90° button, metric selector (down / RTT / quality ratio), floor selector, link filter (All / by SSID / by BSSID), "5 worst spots" list, export buttons, "not calibrated" badge where applicable.
 4. **Settings** — maximum payload bytes, distance threshold, heatmap radius/exponent, floor threshold, server selection, link labels.
 
 ---
