@@ -1,7 +1,7 @@
 # MapFi Interface Contract v1.1.0 — normative
 
 **Status:** frozen for M0/M1; implementation-ready. Hardened 2026-12-05 (document revision only — wire `protocol` remains `1`).
-**Change from v1.0.0:** added optional `hello.limits.warmup_bytes` and `hello.nic_mbps`; defined the warm-up burst, parallel-stream option, per-link calibration baseline and `quality_ratio`; extended CSV export. No endpoint or TXT change, so protocol 1 clients remain compatible.
+**Change from v1.0.0:** added optional `hello.limits.warmup_bytes` and `hello.nic_mbps`; defined the warm-up burst, parallel-stream option, per-network calibration baseline and `quality_ratio`; extended CSV export. No endpoint or TXT change, so protocol 1 clients remain compatible.
 **Applies to:** `app/` (Swift, iOS 17+) and `server/` (Rust).
 **Canonical copy:** this file. When the folders become two repos, copy it verbatim into both. Any protocol change requires a version bump and edits to both copies.
 **Keywords:** MUST / MUST NOT / SHOULD / MAY are RFC 2119 style.
@@ -338,19 +338,20 @@ The measured number is **TCP goodput** — what a real app experiences — not r
 
 ### 6.3 Link attribution
 
-- Capture `NetworkLink` immediately before and after the probe sequence.
+- Capture `NetworkLink` immediately before and after the probe sequence. iOS returns it only to an app with the Access Wi-Fi Information entitlement and precise when-in-use location permission. A read with no answer after 250 ms counts as nil.
 - If both are non-nil and differ, store the post-probe link and set `link_stable = false`; exclude from per-link heatmaps by default, keep in *All links* and CSV.
 - If either capture is nil, use `unknown`; never invent a BSSID.
 - No RSSI is read or stored anywhere (N-1).
+- The app also reads the link outside probes, to recognise a calibrated network. Such a read is never written to a sample.
 
 ### 6.4 Calibration and "ideal" speed (normative)
 
 iOS exposes neither WiFi link speed nor RSSI through public APIs, so the "ideal" speed MUST be **measured**, not derived from PHY rates. `hello.nic_mbps` is an informational ceiling only.
 
-- **Calibration procedure:** with the user standing within ~2 m of the AP, the app runs 5 consecutive probes on the target `link_key`, discards the first, and takes the **median** of the remaining four `down_mbps` values as `baseline_mbps`. If the coefficient of variation of those four exceeds 20%, warn and ask the user to repeat. Calibration probes use the §6.2 time limits, the 2 s window included; their `N` is the larger of the configured payload and 32 MiB (33554432 bytes), clamped to `hello.limits`. `warmup_ok = false` does not discard a calibration probe. Calibration and recording never run at the same time.
-- **Storage:** baseline is stored on-device per `link_key`, with `calibrated_at_ms`. It is re-used across sessions until recalibrated. It is exported in `samples.csv` and `session.json`.
-- **Quality ratio:** `quality_ratio = down_mbps / baseline_mbps` for the same `link_key`, rounded to 3 decimals. If no baseline exists for that link, or if `down_mbps` is null, `quality_ratio` is null — the app MUST NOT substitute `nic_mbps` or a guessed value.
-- **UI:** the heatmap metric selector offers `down_mbps` (absolute), `quality_ratio` (normalized, default when calibrated), and `rtt_ms`. Cells whose link has no baseline are shown in absolute mode with a "not calibrated" badge.
+- **Calibration procedure:** with the user standing within ~2 m of the AP, the app runs 5 consecutive probes on the target link, discards the first, and takes the **median** of the remaining four `down_mbps` values as `baseline_mbps`. If the coefficient of variation of those four exceeds 20%, warn and ask the user to repeat. Calibration probes use the §6.2 time limits, the 2 s window included; their `N` is the larger of the configured payload and 32 MiB (33554432 bytes), clamped to `hello.limits`. `warmup_ok = false` does not discard a calibration probe. Calibration and recording never run at the same time. The run is discarded when the `link_key` changes or some of its link reads are nil and others are not.
+- **Storage:** baseline is stored on-device per network: under `ssid:<name>` when the link has a name, else under its `link_key`. One baseline serves every access point of that name; the `unknown` baseline serves only links that could not be read. It is stored with `calibrated_at_ms`. It is re-used across sessions until recalibrated. It is exported in `samples.csv` and `session.json`.
+- **Quality ratio:** `quality_ratio = down_mbps / baseline_mbps` with the baseline of the sample's network, rounded to 3 decimals. If no baseline exists for that link, or if `down_mbps` is null, `quality_ratio` is null — the app MUST NOT substitute `nic_mbps` or a guessed value.
+- **UI:** the heatmap metric selector offers `down_mbps` (absolute), `quality_ratio` (normalized, default when calibrated), and `rtt_ms`. Cells whose network has no baseline are shown in absolute mode with a "not calibrated" badge.
 - **Sanity check only:** if `down_mbps > 1.2 * nic_mbps`, the app MAY show a "measurement anomaly" hint; it MUST NOT clamp the value.
 
 Rationale: a near-AP baseline captures the router's uplink and the phone's actual radio, which a NIC-speed calculation cannot. It also keeps the proof of "ideal" on-device.
@@ -386,7 +387,7 @@ sequenceDiagram
     A->>S: GET /v1/hello
     S-->>A: 200 HelloResponse
     A->>A: check protocol, server_id, capabilities
-    opt calibration (once per link)
+    opt calibration (once per network)
         U->>A: stand near AP, Calibrate
         A->>S: 5x [warm-up + ping x3 + download]
         A->>A: baseline_mbps = median of last 4
@@ -780,7 +781,7 @@ sample_id,t_ms,floor_id,x_m,y_m,z_m,alt_m,link_key,ssid,bssid,link_stable,warmup
 | `warmup_ok` | `true` / `false` — whether the discarded warm-up burst succeeded; `false` also when it was stopped at 1 s |
 | `streams` | integer 1–4 used for this measurement |
 | `down_mbps`, `rtt_ms` | decimal, 3 decimals, or empty |
-| `baseline_mbps` | median calibrated reference for this `link_key`, 3 decimals, or empty |
+| `baseline_mbps` | median calibrated reference for this sample's network (§6.4), 3 decimals, or empty |
 | `quality_ratio` | `down_mbps / baseline_mbps`, 3 decimals, or empty when uncalibrated |
 | `status` | `ok` / `unavailable` / `server_error` |
 
@@ -871,7 +872,7 @@ TXT strings, in order: `v=1`, `id=4f3a9c8e1d214a3bb1f0d2e6c7a59b01`, `proto=http
 - No server-side persistence of client data, analytics, or logging of measurements.
 - No `iperf3` protocol on the phone in v1.
 - No band inference from SSID/BSSID; no RSSI (N-1, N-5).
-- No computed "ideal" from PHY rates: iOS exposes no link speed, and server NIC speed (`nic_mbps`) is informational only. Ideal is a measured per-link baseline (§6.4).
+- No computed "ideal" from PHY rates: iOS exposes no link speed, and server NIC speed (`nic_mbps`) is informational only. Ideal is a measured per-network baseline (§6.4).
 - No UDP capacity probe in v1. It remains a documented future option if users need link ceiling rather than application goodput; adding it would be a protocol 2 change.
 - No cross-floor alignment; each floor has its own local frame (N-6).
 - No temporal delta maps in v1; `session.json` in v1.1 is the hook.

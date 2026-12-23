@@ -9,7 +9,7 @@
 **Scope:** map the *effective* WiFi coverage of a home by walking through it, with no floor plan import and no GPS. All data stays on-device; the only network touched is the measurement server on the LAN.
 
 > **v0.2 changes vs v0.1:** full English translation; server implementation changed from Python stdlib to Rust; Bonjour/mDNS zero-config discovery with an **in-process, OS-independent** mDNS responder; per-sample SSID/BSSID capture (multi-band, mesh); floor management made explicit; continuous/incremental refinement of the heatmap while walking; the app⇄server contract is now frozen in a separate normative document; open decisions §12 resolved where possible.
-> **v0.2.1 (contract v1.1.0):** throughput remains TCP goodput, but each measurement is preceded by a discarded warm-up burst to remove slow-start bias; a per-link calibration baseline defines "ideal" speed and yields a normalized `quality_ratio`. iOS exposes no WiFi link speed, so the baseline is measured, not derived from PHY rates.
+> **v0.2.1 (contract v1.1.0):** throughput remains TCP goodput, but each measurement is preceded by a discarded warm-up burst to remove slow-start bias; a per-network calibration baseline defines "ideal" speed and yields a normalized `quality_ratio`. iOS exposes no WiFi link speed, so the baseline is measured, not derived from PHY rates.
 
 ---
 
@@ -25,7 +25,7 @@
 - **G-7 (new)** Multi-network/mesh awareness: every sample records the SSID and BSSID the phone was actually associated with, so 2.4/5/6 GHz radios and mesh nodes can be told apart.
 - **G-8 (new)** Floors are first-class: samples are grouped by floor, each floor has its own local map and its own coordinate frame.
 - **G-9 (new)** Continuous refinement: the heatmap is recomputed incrementally as new samples arrive; walking the same area again increases confidence instead of overwriting data.
-- **G-10 (new)** Calibration: a short near-AP measurement per link establishes the "ideal" reference; no PHY-rate or RSSI guessing (unavailable on iOS).
+- **G-10 (new)** Calibration: a short near-AP measurement per network establishes the "ideal" reference; no PHY-rate or RSSI guessing (unavailable on iOS).
 
 ### Explicit non-goals
 - **N-1** Reading RSSI of surrounding networks. On iOS there is no public API for this: `NEHotspotNetwork.fetchCurrent()` returns SSID/BSSID but **not** `signalStrength`; `NEHotspotHelper` (and from 2026 `NEHotspotManager` / `NEHotspotEvaluationProvider`) exposes `signalStrength` but requires the Hotspot Helper entitlement, which Apple does not grant to a generic app. `CoreWLAN` is macOS-only. **v0.2 addition:** we only use the SSID/BSSID that `fetchCurrent()` does return; if it returns `nil`, the link is recorded as `unknown` — we never fabricate a value.
@@ -49,7 +49,7 @@
 6. **Close loop (optional in v1)** — Return to the start point and press *Close loop* to correct drift.
 7. **Result** — Top-down view with heatmap, list of weak spots, per-floor and per-link filters, PNG/CSV export.
 
-**Declared usage constraints shown to the user:** adequate light and textured walls are needed; glass and pure white surfaces degrade the mesh; each throughput measurement needs 1–3 s of dwell time; keep Wi‑Fi enabled and Local Network permission granted so SSID/BSSID can be recorded.
+**Declared usage constraints shown to the user:** adequate light and textured walls are needed; glass and pure white surfaces degrade the mesh; each throughput measurement needs 1–3 s of dwell time; keep Wi‑Fi enabled and Local Network and precise location permission granted so SSID/BSSID can be recorded.
 
 ---
 
@@ -68,14 +68,14 @@
 | FR-9 | Export | PNG of top-down view + CSV of samples (schema in §7). |
 | FR-10 | Configuration | Server selection, maximum payload size, distance threshold, heatmap radius, floor threshold editable in Settings. |
 | FR-11 | Bonjour discovery | App browses `_mapfi-probe._tcp.local.`; discovered servers appear within 3 s of the server starting; selection persisted by stable `server_id`. |
-| FR-12 | Link capture | At every sample, capture `SSID` + `BSSID` via `NEHotspotNetwork.fetchCurrent()`. Store canonical `bssid:aa:bb:…`, `ssid:Name`, or `unknown`. Never store RSSI. |
+| FR-12 | Link capture | At every sample, capture `SSID` + `BSSID` via `NEHotspotNetwork.fetchCurrent()`. Store canonical `bssid:aa:bb:…`, `ssid:Name`, or `unknown`. Never store RSSI. Needs the Access Wi-Fi Information entitlement and precise location permission; without them the link is `unknown` and the survey screen says why. |
 | FR-13 | Roaming / multi-band | A change of link key between consecutive samples creates a *link-switch event* (time + position) and a separate link group. Samples with a link change during the probe are flagged `link_stable = false` and excluded from per-link heatmaps by default. |
 | FR-14 | Mesh grouping | Default view groups links by SSID and lists member BSSIDs; a toggle shows each BSSID separately. The *All links* view aggregates every sample of a floor. |
 | FR-15 | Floors | `CMAltimeter` relative altitude; baseline established at session/floor start; a sustained ±2.5 m change creates/selects a floor with hysteresis, manual override always available. Each floor has its own grid, trace, walls, and ARKit frame. |
 | FR-16 | Incremental refinement | Each new sample updates only grid cells within the heatmap radius; per-cell aggregates (weighted sum, weight sum, contributing count) are maintained so old data is never discarded. Heatmap revision number and "refining…" indicator shown in UI. |
 | FR-17 | Confidence | Cells show participating sample count (opacity ramp + tooltip). A revisited cell gains confidence; it does not get overwritten by the latest sample. |
 | FR-18 | Rebuild on config change | Changing radius, exponent, metric, link filter, or floor replays the stored samples to recompute a reproducible grid. Export uses this replayed grid. |
-| FR-19 | Calibration | For each `link_key`, a 5-probe calibration near the AP yields `baseline_mbps` (median of the last 4). `quality_ratio = down_mbps / baseline_mbps`; null when uncalibrated — never substitute `nic_mbps` or a guess. Baseline is stored on-device and exported. A calibration download is at most the larger of the maximum payload size and 32 MiB, within the server's limit, and stops at the same 2 s as a sample's. Calibration and recording never run together. |
+| FR-19 | Calibration | For each network name (for a link without a name, each `link_key`), a 5-probe calibration near the AP yields `baseline_mbps` (median of the last 4). `quality_ratio = down_mbps / baseline_mbps`; null when uncalibrated — never substitute `nic_mbps` or a guess. Baseline is stored on-device and exported. A calibration download is at most the larger of the maximum payload size and 32 MiB, within the server's limit, and stops at the same 2 s as a sample's. Calibration and recording never run together. |
 
 ---
 
@@ -85,7 +85,7 @@
 - **Perceived latency:** a sample appears on the map within 5 s of its probe's start; incremental refinement of affected cells completes within 100 ms for typical home grids (≤ 800×800 cells).
 - **Stability:** loss of tracking (`ARCamera.TrackingState.notAvailable` / `.limited`) suspends sampling, shows a warning, and resumes automatically. Samples taken during interrupted tracking are discarded.
 - **Memory:** grid max 800×800 cells at 10 cm (~40 m per side); beyond that, warn and reduce resolution. Per-cell aggregate is 3 × `Float64` + count.
-- **Privacy:** no camera frame, position, or WiFi datum ever leaves the device; only HTTP requests to the LAN server. No WiFi entitlement requested. The server logs nothing containing client data.
+- **Privacy:** no camera frame, position, or WiFi datum ever leaves the device; only HTTP requests to the LAN server. The app has the Access Wi-Fi Information entitlement and asks for location permission only so iOS returns SSID and BSSID; it never reads a position. The server logs nothing containing client data.
 - **Power:** AR + network in foreground only; no background activity.
 - **Accessibility:** VoiceOver labels on controls; heatmap distinguishable in grayscale (use luminance, not hue alone).
 - **Offline behavior:** if no server is discovered and manual connection fails, surveys can still record position/link/floor with `status = unavailable` for quality fields; the UI must say so explicitly.
@@ -188,7 +188,7 @@ Normative details (TXT keys, JSON shapes, headers, error codes, timing) are in [
 - `N` defaults to 8 MB, clamped to 1 KB–64 MB; payload is deterministic pseudo-random and incompressible.
 - No `/upload` in v1, no logging, no persistence. An optional `upload` capability is reserved in the contract for a future uplink metric.
 - Version negotiation via `X-Mapfi-Protocol: 1` header, TXT `v=1`, and the `protocol` field of `hello`.
-- Throughput is TCP goodput. The app discards a warm-up burst before measuring to avoid slow-start bias; `nic_mbps` is a sanity ceiling only, never a baseline. "Ideal" is the per-link measured baseline (§FR-19, [`INTERFACE.md`](INTERFACE.md) §6.4). UDP capacity probing is explicitly out of v1.
+- Throughput is TCP goodput. The app discards a warm-up burst before measuring to avoid slow-start bias; `nic_mbps` is a sanity ceiling only, never a baseline. "Ideal" is the per-network measured baseline (§FR-19, [`INTERFACE.md`](INTERFACE.md) §6.4). UDP capacity probing is explicitly out of v1.
 
 ---
 
@@ -207,7 +207,7 @@ sample_id,t_ms,floor_id,x_m,y_m,z_m,alt_m,link_key,ssid,bssid,link_stable,warmup
 - `link_stable`: false when the observed link changed during the probe.
 - `warmup_ok`: false when the discarded warm-up burst failed or was stopped at 1 s.
 - `streams`: 1–4 (1 = normal mode).
-- `baseline_mbps` / `quality_ratio`: per-link calibrated reference and normalized quality; empty when uncalibrated.
+- `baseline_mbps` / `quality_ratio`: per-network calibrated reference and normalized quality; empty when uncalibrated.
 
 **`heatmap.png`** — top-down view of the selected floor/link/metric, with legend and *unmeasured* hatch.
 
@@ -251,7 +251,7 @@ sample_id,t_ms,floor_id,x_m,y_m,z_m,alt_m,link_key,ssid,bssid,link_stable,warmup
 | M1 | **Two de-risking spikes first (see below).** Portable Rust server: in-process mDNS + `/v1/hello`, `/v1/ping`, `/v1/download`, TXT/SRV + error model + `selftest`; Swift pure core: `OccupancyGrid`, `HeatmapEngine`, `PathSampler`, models | `cargo test` + `mapfi-server selftest` green on Linux/macOS/Windows; mDNS absent → HTTP-only fallback works; `swift test` green on macOS; both spikes recorded as pass/fail with evidence |
 | M2 | AR + LiDAR trace and walls; per-floor AR session and FloorManager | On device: recognizable walls in top-down view, floors separated |
 | M3 | ProbeClient + Bonjour discovery + live UI | Colored samples appear while walking; server found without typing IP |
-| M4 | LinkObserver, roaming/mesh grouping, calibration + quality_ratio, incremental refinement, confidence, CSV/PNG export | BSSID switch creates distinct group; baseline per link and quality_ratio exported; revisited cells show higher count; exports correct |
+| M4 | LinkObserver, roaming/mesh grouping, calibration + quality_ratio, incremental refinement, confidence, CSV/PNG export | BSSID switch creates distinct group; baseline per network and quality_ratio exported; revisited cells show higher count; exports correct |
 | M5 | Loop closure (rigid) + TestFlight + feedback | Installable on iPhone 15 Pro |
 | M6 (optional) | Temporal comparison, `session.json`, v2 non-LiDAR degrade | Before/after delta maps |
 
@@ -259,7 +259,7 @@ sample_id,t_ms,floor_id,x_m,y_m,z_m,alt_m,link_key,ssid,bssid,link_stable,warmup
 
 | Spike | Question | Pass criterion | If it fails |
 |---|---|---|---|
-| S-1 — Link visibility | Does `NEHotspotNetwork.fetchCurrent()` return SSID **and** BSSID on a real iPhone 15 Pro, on iOS 17+, with no Hotspot Helper entitlement? | Non-nil BSSID matching the connected AP, observed while associated to a dual-band SSID; behaviour when `nil` documented | Fall back to `ssid:<name>` link keys + `unknown`; mesh/BSSID drill-down becomes v2, and the CSV schema keeps empty BSSID fields (§7 already allows this) |
+| S-1 — Link visibility | Does `NEHotspotNetwork.fetchCurrent()` return SSID **and** BSSID on a real iPhone 15 Pro, on iOS 17+, with the Access Wi-Fi Information entitlement, precise location allowed and no Hotspot Helper entitlement? | Non-nil BSSID matching the connected AP, observed while associated to a dual-band SSID; behaviour when `nil` documented | Fall back to `ssid:<name>` link keys + `unknown`; mesh/BSSID drill-down becomes v2, and the CSV schema keeps empty BSSID fields (§7 already allows this) |
 | S-2 — Plug-and-play discovery | Does `NWBrowser` see the Rust in-process mDNS responder within 3 s of a cold start on macOS, Linux and Windows? | Service appears with correct TXT (`v`, `id`, `proto`) and a routable SRV endpoint on each Tier-1 OS | Fix responder/multicast before any app UI work; if a platform cannot be fixed, document manual-entry-only for that platform and adjust M1 exit criteria explicitly |
 
 Both spikes are time-boxed and must be recorded as pass/fail with evidence (device screenshot / browser log) before the rest of M1 proceeds.
@@ -274,7 +274,7 @@ Both spikes are time-boxed and must be recorded as pass/fail with evidence (devi
 - With the Rust server freshly started on a wired box, the iPhone discovers it via Bonjour without entering an IP.
 - Walking across a 2.4/5 GHz band or mesh node switch produces a visible link-switch marker; each link group keeps its own map and samples.
 - Rewalking an area increases the contributing-sample count of the affected cells; unvisited cells remain uncolored.
-- Each link used in a survey has a calibration baseline; samples carry a quality_ratio where calibrated, and empty ratio/baseline where not. No value is derived from PHY rates or `nic_mbps`.
+- Each network used in a survey has a calibration baseline; samples carry a quality_ratio where calibrated, and empty ratio/baseline where not. No value is derived from PHY rates or `nic_mbps`.
 - A change of floor creates a separate map with its own local frame; samples are not mixed across floors.
 - No request leaves the LAN (verifiable from logs / firewall).
 - The same unmodified server binary starts, advertises via its own mDNS responder, and passes `mapfi-server selftest` on Linux, macOS and Windows with no OS service or daemon installed; on a multicast-restricted host it stays up in HTTP-only mode with a clear diagnostic.
@@ -291,7 +291,7 @@ Both spikes are time-boxed and must be recorded as pass/fail with evidence (devi
 4. **Export:** PNG + CSV in v1; `session.json` added in v1.1 to enable temporal deltas without breaking v1.
 5. **Non-LiDAR devices:** not in v1; degrade path deferred to v2.
 6. **Temporal comparison:** not in v1, but the sample schema and `session.json` are designed to support it.
-7. **Transport / "ideal" speed (v0.2.1):** keep TCP goodput (real user experience) with a warm-up burst and `TCP_NODELAY`; ideal speed is a measured per-link baseline because iOS exposes neither WiFi link speed nor RSSI. `nic_mbps` from server config is an informational ceiling only. UDP capacity probing is deferred and would require protocol 2.
+7. **Transport / "ideal" speed (v0.2.1):** keep TCP goodput (real user experience) with a warm-up burst and `TCP_NODELAY`; ideal speed is a measured per-network baseline because iOS exposes neither WiFi link speed nor RSSI. `nic_mbps` from server config is an informational ceiling only. UDP capacity probing is deferred and would require protocol 2.
 
 **Still open:**
 - O-1: Should a link switch automatically start a new *survey segment* (separate CSV file), or stay one session with tagged samples? Current default: one session, tagged samples, separate heatmap views.
