@@ -135,9 +135,9 @@ If UDP 5353 cannot be bound (sandbox, restricted container, port in use, OS with
 
 - HTTP/1.1 over TCP, cleartext, LAN-only. No TLS in v1 (manual trust would break plug-and-play).
 - Every request MUST include `X-Mapfi-Protocol: 1`. Every response MUST echo it, including errors. Missing header MAY be treated as `1` in development builds; production builds SHOULD answer `426`.
-- App connect timeout: **2 s**. App overall request deadline: **5 s** (including download body). Deadline breach aborts and discards partial data.
+- App connect timeout: **2 s**. App request limit: **5 s** from the request, for `/v1/download` until its first body byte; then the §6.2 window applies. Timers enforce the limits and close the connection. No body data by the limit: no value.
 - Server read-header timeout: **5 s**; idle keep-alive timeout: **30 s**; graceful shutdown drain: **2 s**.
-- Keep-alive MUST be supported. The app uses one persistent connection for the whole probe sequence and re-establishes it after any transport error.
+- Keep-alive MUST be supported. The app uses one persistent connection for the whole probe sequence and re-establishes it after any transport error. It also opens a new connection, with a new `hello`, after it cut a warm-up or a measured download. The server sees an aborted transfer.
 - Concurrency: server MUST support **2 simultaneous connections from one client** and at most **4 concurrent `/v1/download` streams** globally. Additional downloads receive `503 busy` (§5). `/v1/hello` and `/v1/ping` are not rate limited in v1.
 - Sustained normal load: 1 probe per second per client, i.e. 3 pings + 1 download per second. Server MUST handle that without throttling.
 - No compression, no chunked transfer encoding on `/v1/download` (Content-Length is required), no redirects, no cookies, no authentication.
@@ -295,7 +295,8 @@ App reaction (normative, applies per sample):
 | Condition | Sample `status` | Retry | Survey continues? |
 |---|---|---|---|
 | Connect timeout / no route | `unavailable` | 1 retry after 250 ms ± 100 ms jitter | yes |
-| Request deadline (5 s) exceeded | `unavailable` | no | yes |
+| Request limit (5 s) reached with no complete response, or no download body data | `unavailable` | no | yes |
+| Connection dropped by the server | `unavailable` | 1 retry after 250 ms ± 100 ms jitter | yes |
 | `503 busy` | `unavailable` | 1 retry after 250 ms ± 100 ms jitter | yes |
 | `500 internal` | `server_error` | 1 retry after 250 ms ± 100 ms jitter | yes |
 | `400`, `404`, `405` | `server_error` | no | yes, but surface diagnostic once |
@@ -303,7 +304,7 @@ App reaction (normative, applies per sample):
 | Tracking lost (`ARCamera` limited/unavailable) | no sample created | n/a | paused, auto-resume |
 | Link changed during probe | `ok` with `link_stable = false` | no | yes |
 
-Retries never create extra samples and never restart the RTT sequence: a retry repeats the failed request only. A download retry re-fetches the whole payload with the same `N`.
+Retries never create extra samples and never restart the RTT sequence: a retry repeats the failed request only. A download retry re-fetches the whole payload with the same `N`. The retry gets a fresh window; bytes of the first try are discarded.
 
 ---
 
@@ -323,12 +324,12 @@ Retries never create extra samples and never restart the RTT sequence: a retry r
 The measured number is **TCP goodput** — what a real app experiences — not raw link capacity. The warm-up removes the slow-start/cwnd-restart bias that otherwise dominates short bursts.
 
 1. **Warm-up:** on the same keep-alive connection, issue one discarded `GET /v1/download?bytes=W`, where `W = clamp(hello.limits.warmup_bytes ?? 1048576, 262144, 4194304)`. Read and discard the whole body. This opens cwnd before the measured burst. By default `W = 1 MiB`.
-   - If the warm-up fails (timeout/error), continue with the measured request but set `warmup_ok = false` on the sample. Do not retry warm-up more than once.
-2. **Measured burst:** `GET /v1/download?bytes=N`. Start the timer when the **first body byte** is delivered to the app; stop when the **last body byte** is delivered. Request and header latency are excluded by definition.
+   - If the warm-up is not complete 1 s after its request, stop it, open a new connection with a new `hello`, do not repeat the pings or the warm-up, and measure with `warmup_ok = false`. If it fails otherwise, retry it once (a rejected request is not retried), then measure with `warmup_ok = false`.
+2. **Measured burst:** `GET /v1/download?bytes=N`. Start the timer when the **first body byte** is delivered to the app; stop when the **last body byte** is delivered. Request and header latency are excluded by definition. Stop at the latest 2 s after the first body byte and close the connection.
 3. `transfer_seconds = t_last - t_first`. If `transfer_seconds <= 0`, treat as `unavailable`.
-4. `down_mbps = N * 8 / (transfer_seconds * 1_000_000)` for `streams = 1`.
-5. If fewer than `N` bytes arrive before the 5 s deadline, abort: no value, `status = unavailable`.
-6. `N` is the clamped value from `hello.limits` §4.3 step 5, not the raw configured value.
+4. `down_mbps = N * 8 / (transfer_seconds * 1_000_000)` for `streams = 1`. If stopped by the 2 s window, `down_mbps = received_bytes * 8 / 2_000_000`, status `ok`, also when the transfer stalled with the connection open.
+5. If no body byte arrives within the 5 s request limit: no value, `status = unavailable`. If the connection drops, discard the bytes and retry once.
+6. `N` is the clamped value from `hello.limits` §4.3 step 5, not the raw configured value. It is a maximum; the window may end the transfer earlier.
 7. Values are rounded to 3 decimals only when written to CSV; full precision is kept in memory and in the heatmap.
 
 **Optional parallel streams (`streams = K`, 1–4, default 1):** an app-side mode, not a wire change. Open `K` connections; on each, run its own warm-up and a measured request with `bytes = floor(N / K)` (remainder added to the first). Measure from the first byte received on any connection to the last byte received on the slowest connection, and sum all received bytes: `down_mbps = total_bytes * 8 / (t_last_of_slowest - t_first_of_any) / 1_000_000`. Record `streams` in the sample. The server's global cap of 4 concurrent downloads (§3) is sufficient; no server change is needed. `K > 1` measures aggregate path capacity rather than single-stream user experience — use only for diagnostics, not for the default heatmap.
@@ -346,7 +347,7 @@ The measured number is **TCP goodput** — what a real app experiences — not r
 
 iOS exposes neither WiFi link speed nor RSSI through public APIs, so the "ideal" speed MUST be **measured**, not derived from PHY rates. `hello.nic_mbps` is an informational ceiling only.
 
-- **Calibration procedure:** with the user standing within ~2 m of the AP, the app runs 5 consecutive probes on the target `link_key`, discards the first, and takes the **median** of the remaining four `down_mbps` values as `baseline_mbps`. If the coefficient of variation of those four exceeds 20%, warn and ask the user to repeat.
+- **Calibration procedure:** with the user standing within ~2 m of the AP, the app runs 5 consecutive probes on the target `link_key`, discards the first, and takes the **median** of the remaining four `down_mbps` values as `baseline_mbps`. If the coefficient of variation of those four exceeds 20%, warn and ask the user to repeat. Calibration probes use the §6.2 time limits, the 2 s window included; their `N` is the larger of the configured payload and 32 MiB (33554432 bytes), clamped to `hello.limits`. `warmup_ok = false` does not discard a calibration probe. Calibration and recording never run at the same time.
 - **Storage:** baseline is stored on-device per `link_key`, with `calibrated_at_ms`. It is re-used across sessions until recalibrated. It is exported in `samples.csv` and `session.json`.
 - **Quality ratio:** `quality_ratio = down_mbps / baseline_mbps` for the same `link_key`, rounded to 3 decimals. If no baseline exists for that link, or if `down_mbps` is null, `quality_ratio` is null — the app MUST NOT substitute `nic_mbps` or a guessed value.
 - **UI:** the heatmap metric selector offers `down_mbps` (absolute), `quality_ratio` (normalized, default when calibrated), and `rtt_ms`. Cells whose link has no baseline are shown in absolute mode with a "not calibrated" badge.
@@ -390,7 +391,7 @@ sequenceDiagram
         A->>S: 5x [warm-up + ping x3 + download]
         A->>A: baseline_mbps = median of last 4
     end
-    loop every 0.5 m while walking
+    loop every 0.5 m while walking, one probe at a time
         A->>A: capture link before
         A->>S: GET /v1/ping (x3, keep-alive)
         S-->>A: 200 PingResponse x3
@@ -400,7 +401,7 @@ sequenceDiagram
         S-->>A: 200 octet-stream, Content-Length N
         A->>A: capture link after, compute rtt/down/quality_ratio
         A->>A: add sample, refine heatmap incrementally
-        A->>U: colored point + "Refining…" (< 3 s)
+        A->>U: colored point + "Refining…" (< 5 s)
     end
     U->>A: Stop / export
 ```
@@ -417,8 +418,7 @@ sequenceDiagram
     A->>A: store post-probe link, link_stable=false
     A->>S: next ping -> timeout (5s)
     S--xA: no response
-    A->>A: retry once after 250ms
-    S--xA: still missing
+    A->>A: close the connection, no retry
     A->>A: sample status=unavailable, position kept
     A->>A: emit LinkSwitchEvent(AA -> BB)
 ```
@@ -777,7 +777,7 @@ sample_id,t_ms,floor_id,x_m,y_m,z_m,alt_m,link_key,ssid,bssid,link_stable,warmup
 | `link_key` | `bssid:<canonical>` / `ssid:<name>` / `unknown` |
 | `ssid`, `bssid` | strings; empty when unavailable; BSSID lowercase colon-separated |
 | `link_stable` | `true` / `false` |
-| `warmup_ok` | `true` / `false` — whether the discarded warm-up burst succeeded |
+| `warmup_ok` | `true` / `false` — whether the discarded warm-up burst succeeded; `false` also when it was stopped at 1 s |
 | `streams` | integer 1–4 used for this measurement |
 | `down_mbps`, `rtt_ms` | decimal, 3 decimals, or empty |
 | `baseline_mbps` | median calibrated reference for this `link_key`, 3 decimals, or empty |
@@ -840,11 +840,11 @@ TXT strings, in order: `v=1`, `id=4f3a9c8e1d214a3bb1f0d2e6c7a59b01`, `proto=http
 | T-14 | kill server after announcement | goodbye TTL=0 observed; app removes it |
 | T-15 | UDP 5353 unavailable at startup | server stays up; `selftest` reports degraded; HTTP still works |
 | T-16 | fresh start on Tier-1 OS | app discovers within 3 s with correct TXT/SRV |
-| T-17 | change payload config on app | no server change; app clamps to `hello.limits` |
+| T-17 | change payload config on app | no server change; app clamps to `hello.limits`; `N` is a maximum |
 | T-18 | trace/replay: same samples twice | identical CSV rows except `t_ms` / `sample_id` |
 | T-19 | `hello` advertises `limits.warmup_bytes = 1048576` and `nic_mbps = 1000` | matches golden §15.2; schema-valid |
 | T-20 | 1 MiB warm-up then 8 MiB measured on same connection | measured throughput ≥ single-request throughput (cwnd opened); `warmup_ok = true` |
-| T-21 | warm-up request times out, measured succeeds | sample recorded with `warmup_ok = false`, status `ok` |
+| T-21 | warm-up still running 1 s after its request, measured succeeds on a new connection | sample recorded with `warmup_ok = false`, status `ok` |
 | T-22 | 5 calibration probes | `baseline_mbps` = median of last 4; CoV > 20% triggers warning |
 | T-23 | sample on uncalibrated link | `baseline_mbps`, `quality_ratio` empty; UI shows "not calibrated" |
 | T-24 | 4 parallel streams | server accepts 4 concurrent downloads; `streams = 4` in CSV; aggregate >= single-stream |

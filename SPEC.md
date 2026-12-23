@@ -60,13 +60,13 @@
 | FR-1 | AR session with mesh reconstruction | On iPhone 15 Pro use `sceneReconstruction = .meshWithClassification`; degrade to `.mesh`, then to vertical planes. |
 | FR-2 | Metric tracking | `ARFrame.camera.transform` translation recorded in meters, no GPS. |
 | FR-3 | Wall extraction | `.wall` mesh faces (or vertical `ARPlaneAnchor` in fallback) rasterized into the 2D grid with 12 cm thickness. |
-| FR-4 | Distance-based sampling | New sample every **0.5 m** of movement, not per time interval; standing still generates no new samples. |
-| FR-5 | Active probe | At each sample measure downstream throughput and RTT to the wired server; a discarded warm-up burst precedes each download; 5 s timeout; timeout is stored as missing data. Wire details in [`INTERFACE.md`](INTERFACE.md) §4, §6. |
+| FR-4 | Distance-based sampling | At most one sample per **0.5 m** of movement, not per time interval; a step taken while a probe runs creates no sample, and the next probe starts from the latest position; standing still generates no new samples. |
+| FR-5 | Active probe | At each sample measure downstream throughput and RTT to the wired server; a discarded warm-up burst precedes each download; one probe at a time; the download stops at the payload size or 2 s after its first data and its speed comes from the bytes received; no data within 5 s is stored as missing data. Wire details in [`INTERFACE.md`](INTERFACE.md) §4, §6. |
 | FR-6 | Heatmap | IDW interpolation (radius 1.5 m, exponent 2) over traversed cells only; user selects metric (down / RTT / `quality_ratio`). |
 | FR-7 | Data honesty | Unvisited and wall cells get no color: they stay *unmeasured*. |
 | FR-8 | Loop closure | Rigid transform (v1) or saved `ARWorldMap` relocalization (v2) when the user confirms they returned to the start. |
 | FR-9 | Export | PNG of top-down view + CSV of samples (schema in §7). |
-| FR-10 | Configuration | Server selection, payload size, distance threshold, heatmap radius, floor threshold editable in Settings. |
+| FR-10 | Configuration | Server selection, maximum payload size, distance threshold, heatmap radius, floor threshold editable in Settings. |
 | FR-11 | Bonjour discovery | App browses `_mapfi-probe._tcp.local.`; discovered servers appear within 3 s of the server starting; selection persisted by stable `server_id`. |
 | FR-12 | Link capture | At every sample, capture `SSID` + `BSSID` via `NEHotspotNetwork.fetchCurrent()`. Store canonical `bssid:aa:bb:…`, `ssid:Name`, or `unknown`. Never store RSSI. |
 | FR-13 | Roaming / multi-band | A change of link key between consecutive samples creates a *link-switch event* (time + position) and a separate link group. Samples with a link change during the probe are flagged `link_stable = false` and excluded from per-link heatmaps by default. |
@@ -75,14 +75,14 @@
 | FR-16 | Incremental refinement | Each new sample updates only grid cells within the heatmap radius; per-cell aggregates (weighted sum, weight sum, contributing count) are maintained so old data is never discarded. Heatmap revision number and "refining…" indicator shown in UI. |
 | FR-17 | Confidence | Cells show participating sample count (opacity ramp + tooltip). A revisited cell gains confidence; it does not get overwritten by the latest sample. |
 | FR-18 | Rebuild on config change | Changing radius, exponent, metric, link filter, or floor replays the stored samples to recompute a reproducible grid. Export uses this replayed grid. |
-| FR-19 | Calibration | For each `link_key`, a 5-probe calibration near the AP yields `baseline_mbps` (median of the last 4). `quality_ratio = down_mbps / baseline_mbps`; null when uncalibrated — never substitute `nic_mbps` or a guess. Baseline is stored on-device and exported. |
+| FR-19 | Calibration | For each `link_key`, a 5-probe calibration near the AP yields `baseline_mbps` (median of the last 4). `quality_ratio = down_mbps / baseline_mbps`; null when uncalibrated — never substitute `nic_mbps` or a guess. Baseline is stored on-device and exported. A calibration download is at most the larger of the maximum payload size and 32 MiB, within the server's limit, and stops at the same 2 s as a sample's. Calibration and recording never run together. |
 
 ---
 
 ## 4. Non-functional requirements
 
 - **Accuracy:** walls within ~10–20 cm in good light; this is not a surveying tool.
-- **Perceived latency:** a sample appears on the map within 3 s of being taken; incremental refinement of affected cells completes within 100 ms for typical home grids (≤ 800×800 cells).
+- **Perceived latency:** a sample appears on the map within 5 s of its probe's start; incremental refinement of affected cells completes within 100 ms for typical home grids (≤ 800×800 cells).
 - **Stability:** loss of tracking (`ARCamera.TrackingState.notAvailable` / `.limited`) suspends sampling, shows a warning, and resumes automatically. Samples taken during interrupted tracking are discarded.
 - **Memory:** grid max 800×800 cells at 10 cm (~40 m per side); beyond that, warn and reduce resolution. Per-cell aggregate is 3 × `Float64` + count.
 - **Privacy:** no camera frame, position, or WiFi datum ever leaves the device; only HTTP requests to the LAN server. No WiFi entitlement requested. The server logs nothing containing client data.
@@ -168,7 +168,7 @@ count(c) = |S|
 
 - **ARKit:** `meshWithClassification` on iPhone 15 Pro, vertical/horizontal planes as fallback; `.wall` faces projected to XZ; walked corridor and `.floor` faces marked `.free`.
 - **Grid:** 10 cm cells; 12 cm wall raster thickness; 0.25 m radius free-disc around each sample.
-- **Probe:** Network.framework `NWConnection` with `NWProtocolTCP.Options.noDelay = true` against the Rust LAN server (`URLSession` is a lower-fidelity fallback). Each sample: 3 pings → discarded warm-up download (`W = 1 MiB`) → measured download (`N = 8 MiB` by default); optional 1–4 parallel streams for diagnostics. No iperf3 on the phone (no stable native binding v1); the wired box that used to run `wifi_antenna_test.py --iperf-server` is now the Rust box.
+- **Probe:** Network.framework `NWConnection` with `NWProtocolTCP.Options.noDelay = true` against the Rust LAN server (`URLSession` is a lower-fidelity fallback). Each sample: 3 pings → discarded warm-up download (`W = 1 MiB`) → measured download (at most `N = 8 MiB` by default, at most 2 s); optional 1–4 parallel streams for diagnostics. No iperf3 on the phone (no stable native binding v1); the wired box that used to run `wifi_antenna_test.py --iperf-server` is now the Rust box.
 - **Discovery:** `NWBrowser` with `bonjourWithTXTRecord(type: "_mapfi-probe._tcp", domain: "local.")`; TXT carries `v`, `id`, `name`, `proto`. Requires `NSLocalNetworkUsageDescription` and `NSBonjourServices = ["_mapfi-probe._tcp"]`; ATS local networking exception for cleartext LAN HTTP.
 - **Server:** Rust single self-contained binary, portable async HTTP (`tokio` + `axum`/`hyper` or equivalent), **in-process pure-Rust mDNS responder** using `socket2`/`if-addrs` — no Avahi, no Bonjour service, no OS utility calls, no admin step. Config and stable `server_id` in `dirs::config_dir()`. Advertises the actual bound port in SRV. Degrades to HTTP-only + manual discovery if multicast is unavailable. No persistence of client data, no logging of measurements, no external network calls. Full rules and verification matrix in [`INTERFACE.md`](INTERFACE.md) §8.
 - **Loop closure v1:** store start pose; on user confirmation apply a translational/rotational correction to the whole trace of that floor. Not full SLAM.
@@ -183,7 +183,7 @@ Normative details (TXT keys, JSON shapes, headers, error codes, timing) are in [
 |---|---|---|---|
 | `/v1/hello` | GET | `200 application/json` | version/capability handshake, byte limits, `warmup_bytes`, informational `nic_mbps` |
 | `/v1/ping` | GET | `200 application/json` | RTT (3 probes, arithmetic mean) |
-| `/v1/download?bytes=N` | GET | `200 application/octet-stream`, `Content-Length: N`, `Cache-Control: no-store` | throughput = N bytes / transfer time |
+| `/v1/download?bytes=N` | GET | `200 application/octet-stream`, `Content-Length: N`, `Cache-Control: no-store` | throughput = bytes received / transfer time |
 
 - `N` defaults to 8 MB, clamped to 1 KB–64 MB; payload is deterministic pseudo-random and incompressible.
 - No `/upload` in v1, no logging, no persistence. An optional `upload` capability is reserved in the contract for a future uplink metric.
@@ -205,7 +205,7 @@ sample_id,t_ms,floor_id,x_m,y_m,z_m,alt_m,link_key,ssid,bssid,link_stable,warmup
 - `link_key`: `bssid:<canonical>` / `ssid:<name>` / `unknown`. `ssid`, `bssid` empty when unavailable.
 - `status`: `ok` | `unavailable` | `server_error`. Missing numeric fields are empty, never zero.
 - `link_stable`: false when the observed link changed during the probe.
-- `warmup_ok`: false when the discarded warm-up burst failed.
+- `warmup_ok`: false when the discarded warm-up burst failed or was stopped at 1 s.
 - `streams`: 1–4 (1 = normal mode).
 - `baseline_mbps` / `quality_ratio`: per-link calibrated reference and normalized quality; empty when uncalibrated.
 
@@ -220,7 +220,7 @@ sample_id,t_ms,floor_id,x_m,y_m,z_m,alt_m,link_key,ssid,bssid,link_stable,warmup
 1. **Setup** — discovered server list (name, id suffix, RTT) + manual host/port; *Connect* test; link status (SSID/BSSID or *unknown*); *Calibrate this network* button (near-AP baseline).
 2. **Survey (live)** — AR view on top, mini-map below, sample counter, floor selector, active link badge, tracking status, *Stop*; transient "Switched network" and "Refining…" indicators.
 3. **Result** — top-down map, metric selector (down / RTT / quality ratio), floor selector, link filter (All / by SSID / by BSSID), "5 worst spots" list, export buttons, "not calibrated" badge where applicable.
-4. **Settings** — payload bytes, distance threshold, heatmap radius/exponent, floor threshold, server selection, link labels.
+4. **Settings** — maximum payload bytes, distance threshold, heatmap radius/exponent, floor threshold, server selection, link labels.
 
 ---
 
