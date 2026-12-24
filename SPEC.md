@@ -63,7 +63,7 @@
 | FR-4 | Distance-based sampling | At most one sample per **0.5 m** of movement, not per time interval; a step taken while a probe runs creates no sample, and the next probe starts from the latest position; standing still generates no new samples. |
 | FR-5 | Active probe | At each sample measure downstream throughput and RTT to the wired server; a discarded warm-up burst precedes each download; one probe at a time; the download stops at the payload size or 2 s after its first data and its speed comes from the bytes received; no data within 5 s is stored as missing data. Wire details in [`INTERFACE.md`](INTERFACE.md) §4, §6. |
 | FR-6 | Heatmap | IDW interpolation (radius 1.5 m, exponent 2) over traversed cells only; user selects metric (down / RTT / `quality_ratio`). |
-| FR-7 | Data honesty | Unvisited and wall cells get no color: they stay *unmeasured*. |
+| FR-7 | Data honesty | Unvisited and wall cells get no color: they stay *unmeasured*. A spot where the app got no measurement from the server is marked *no connection*: a dark grey patch of 0.5 m radius with a white ✕, drawn over unvisited and wall cells too, although they get no speed color. Where another measurement within that distance worked, the speed colour stays and a small ✕ marks it. A server error gets no such mark. |
 | FR-8 | Loop closure | Rigid transform (v1) or saved `ARWorldMap` relocalization (v2) when the user confirms they returned to the start. |
 | FR-9 | Export | PNG of top-down view + CSV of samples (schema in §7). |
 | FR-10 | Configuration | Server selection, maximum payload size, distance threshold, heatmap radius, floor threshold editable in Settings. |
@@ -209,7 +209,7 @@ sample_id,t_ms,floor_id,x_m,y_m,z_m,alt_m,link_key,ssid,bssid,link_stable,warmup
 - `streams`: 1–4 (1 = normal mode).
 - `baseline_mbps` / `quality_ratio`: per-network calibrated reference and normalized quality; empty when uncalibrated.
 
-**`heatmap.png`** — top-down view of the selected floor/link/metric, turned and framed as on the result screen, with wall lines, a five-colour legend band without numbers and *unmeasured* hatch.
+**`heatmap.png`** — top-down view of the selected floor/link/metric, turned and framed as on the result screen, with wall lines, a five-colour legend band without numbers and *unmeasured* hatch. No-connection marks are drawn as on the result screen.
 
 **`session.json` (optional in v1, recommended for v1.1)** — walls, samples, settings, link-switch events, floor baselines and export provenance. This is the hook for the temporal "before/after router move" comparison in §12.
 
@@ -218,8 +218,8 @@ sample_id,t_ms,floor_id,x_m,y_m,z_m,alt_m,link_key,ssid,bssid,link_stable,warmup
 ## 8. Screens
 
 1. **Setup** — discovered server list (name, id suffix, RTT) + manual host/port; *Connect* test; link status (SSID/BSSID or *unknown*); *Calibrate this network* button (near-AP baseline).
-2. **Survey (live)** — map, with the AR view above it on demand, sample counter, floor selector, badge with network name and BSSID, tracking status, *Stop*; transient "Switched network" and "Refining…" indicators. The map is unmirrored, straightened once a wall direction is clear, and turned 90° by a button.
-3. **Result** — top-down map zoomed to the walked area, with walls and the same 90° button, metric selector (down / RTT / quality ratio), floor selector, link filter (All / by SSID / by BSSID), "5 worst spots" list, export buttons, "not calibrated" badge where applicable.
+2. **Survey (live)** — map, with the AR view above it on demand, sample counter, floor selector, badge with network name and BSSID, tracking status, *Stop*; transient "Switched network" and "Refining…" indicators. The map is unmirrored, straightened once a wall direction is clear, and turned 90° by a button. Failed measurements show as no-connection marks, explained in the legend.
+3. **Result** — top-down map zoomed to the walked area, with walls and the same 90° button, metric selector (down / RTT / quality ratio), floor selector, link filter (All / by SSID / by BSSID), "5 worst spots" list, export buttons, "not calibrated" badge where applicable. No-connection marks show for every link filter and metric.
 4. **Settings** — maximum payload bytes, distance threshold, heatmap radius/exponent, floor threshold, server selection, link labels.
 
 ---
