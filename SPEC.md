@@ -47,7 +47,7 @@
 4. **Link switches** — If the phone roams from one BSSID to another (2.4 GHz → 5 GHz, mesh node handoff, or a different SSID), the app shows a discreet *"Switched network: …"* toast and starts a new link group. Samples are tagged with the link active at sampling time; the previous link's map is preserved, not mixed in.
 5. **Floors** — The barometer detects a change of floor (§FR-15) and asks the user to confirm; a new local AR session and a new empty map are opened for that floor. Manual *Floor + / Floor −* buttons are always available. The floor selector lists all floors measured in the session.
 6. **Close loop (optional in v1)** — Return to the start point and press *Close loop* to correct drift.
-7. **Result** — Top-down view with heatmap, list of weak spots, per-floor and per-link filters, PNG/CSV export.
+7. **Result** — Top-down view with heatmap, list of weak spots, per-floor and per-link filters, PNG/CSV export. The latest survey is saved while it is measured and can be opened again after the app was closed.
 
 **Declared usage constraints shown to the user:** adequate light and textured walls are needed; glass and pure white surfaces degrade the mesh; each throughput measurement needs 1–3 s of dwell time; keep Wi‑Fi enabled and Local Network and precise location permission granted so SSID/BSSID can be recorded.
 
@@ -76,6 +76,7 @@
 | FR-17 | Confidence | Cells show participating sample count (tooltip and VoiceOver). A revisited cell gains confidence; it does not get overwritten by the latest sample. |
 | FR-18 | Rebuild on config change | Changing radius, exponent, metric, link filter, or floor replays the stored samples to recompute a reproducible grid. Export uses this replayed grid. |
 | FR-19 | Calibration | For each network name (for a link without a name, each `link_key`), a 5-probe calibration near the AP yields `baseline_mbps` (median of the last 4). `quality_ratio = down_mbps / baseline_mbps`; null when uncalibrated — never substitute `nic_mbps` or a guess. Baseline is stored on-device and exported. A calibration download is at most the larger of the maximum payload size and 32 MiB, within the server's limit, and stops at the same 2 s as a sample's. Calibration and recording never run together. A sample without a network, measured while the app may read it, counts as uncalibrated. With precise location allowed, Start and Calibrate need a network name or access point. |
+| FR-20 | Saved survey | The latest survey is saved automatically, and its results can be opened again after the app was closed. |
 
 ---
 
@@ -83,9 +84,9 @@
 
 - **Accuracy:** walls within ~10–20 cm in good light; this is not a surveying tool.
 - **Perceived latency:** a sample appears on the map within 5 s of its probe's start; incremental refinement of affected cells completes within 100 ms for typical home grids (≤ 800×800 cells).
-- **Stability:** loss of tracking (`ARCamera.TrackingState.notAvailable` / `.limited`) suspends sampling, shows a warning, and resumes automatically. Samples taken during interrupted tracking are discarded.
+- **Stability:** loss of tracking (`ARCamera.TrackingState.notAvailable` / `.limited`) suspends sampling, shows a warning, and resumes automatically. Samples taken during interrupted tracking are discarded. Once the new survey has its first measurement with a speed, and while saving works, a crash loses at most the last few seconds of walls and path; every finished measurement is saved at once.
 - **Memory:** grid max 800×800 cells at 10 cm (~40 m per side); beyond that, warn and reduce resolution. Per-cell aggregate is 3 × `Float64` + count.
-- **Privacy:** no camera frame, position, or WiFi datum ever leaves the device; only HTTP requests to the LAN server. The app has the Access Wi-Fi Information entitlement and asks for location permission only so iOS returns SSID and BSSID; it never reads a position. The server logs nothing containing client data.
+- **Privacy:** no camera frame, position, or WiFi datum ever leaves the device; only HTTP requests to the LAN server. The app has the Access Wi-Fi Information entitlement and asks for location permission only so iOS returns SSID and BSSID; it never reads a position. The server logs nothing containing client data. The saved survey stays in the app's private storage, is excluded from backups and holds no geographic location.
 - **Power:** AR + network in foreground only; no background activity.
 - **Accessibility:** VoiceOver labels on controls; the heatmap uses five traffic-light colours, explained by a legend with their limits, and need not be readable without colour.
 - **Offline behavior:** if no server is discovered and manual connection fails, surveys can still record position/link/floor with `status = unavailable` for quality fields; the UI must say so explicitly.
@@ -211,14 +212,14 @@ sample_id,t_ms,floor_id,x_m,y_m,z_m,alt_m,link_key,ssid,bssid,link_stable,warmup
 
 **`heatmap.png`** — top-down view of the selected floor/link/metric, turned and framed as on the result screen, with wall lines, a five-colour legend band without numbers and *unmeasured* hatch. No-connection marks are drawn as on the result screen.
 
-**`session.json` (optional in v1, recommended for v1.1)** — walls, samples, settings, link-switch events, floor baselines and export provenance. This is the hook for the temporal "before/after router move" comparison in §12.
+**`session.json` (optional in v1, recommended for v1.1)** — walls, samples, settings, link-switch events, floor baselines and export provenance. This is the hook for the temporal "before/after router move" comparison in §12. The automatically saved survey is a private file of the app, not an export format.
 
 ---
 
 ## 8. Screens
 
 1. **Setup** — discovered server list (name, id suffix, RTT) + manual host/port; *Connect* test; link status (SSID/BSSID or *unknown*); *Calibrate this network* button (near-AP baseline).
-2. **Survey (live)** — map, with the AR view above it on demand, sample counter, floor selector, badge with network name and BSSID, tracking status, *Stop*; transient "Switched network" and "Refining…" indicators. The map is unmirrored, straightened once a wall direction is clear, and turned 90° by a button. Failed measurements show as no-connection marks, explained in the legend. After Stop a button hides the path and its dots, and shows them again.
+2. **Survey (live)** — map, with the AR view above it on demand, sample counter, floor selector, badge with network name and BSSID, tracking status, *Stop*; transient "Switched network" and "Refining…" indicators. The map is unmirrored, straightened once a wall direction is clear, and turned 90° by a button. Failed measurements show as no-connection marks, explained in the legend. After Stop a button hides the path and its dots, and shows them again. A *Last survey* button with date and number of measurements opens the results of the survey saved before the app was closed, until the new survey gets its first measurement with a speed and replaces it. A damaged file and a failed save are reported here.
 3. **Result** — top-down map zoomed to the walked area, with walls and the same 90° button, metric selector (down / RTT / quality ratio), floor selector, link filter (All / by SSID / by BSSID), "5 worst spots" list, export buttons, "not calibrated" badge where applicable. No-connection marks show for every link filter and metric.
 4. **Settings** — maximum payload bytes, distance threshold, heatmap radius/exponent, floor threshold, server selection, link labels.
 
