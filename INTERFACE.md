@@ -338,9 +338,9 @@ The measured number is **TCP goodput** — what a real app experiences — not r
 
 ### 6.3 Link attribution
 
-- Capture `NetworkLink` immediately before and after the probe sequence. iOS returns it only to an app with the Access Wi-Fi Information entitlement and precise when-in-use location permission. A read with no answer after 250 ms counts as nil.
-- If both are non-nil and differ, store the post-probe link and set `link_stable = false`; exclude from per-link heatmaps by default, keep in *All links* and CSV.
-- If either capture is nil, use `unknown`; never invent a BSSID.
+- Capture `NetworkLink` immediately before and after the probe sequence. iOS returns it only to an app with the Access Wi-Fi Information entitlement and precise when-in-use location permission. The app waits at most 1 s for a read; without an answer it counts as nil. A later answer to the read before the probe still counts while the measurement has not finished.
+- If both returned and name different access points, or different names while an access point is missing, store the post-probe link and set `link_stable = false`; exclude from per-link heatmaps by default, keep in *All links* and CSV.
+- Otherwise take name and BSSID from whichever capture has them, the later one first. If neither returned one, use `unknown`; never invent a BSSID.
 - No RSSI is read or stored anywhere (N-1).
 - The app also reads the link outside probes, to recognise a calibrated network. Such a read is never written to a sample.
 
@@ -349,7 +349,7 @@ The measured number is **TCP goodput** — what a real app experiences — not r
 iOS exposes neither WiFi link speed nor RSSI through public APIs, so the "ideal" speed MUST be **measured**, not derived from PHY rates. `hello.nic_mbps` is an informational ceiling only.
 
 - **Calibration procedure:** with the user standing within ~2 m of the AP, the app runs 5 consecutive probes on the target link, discards the first, and takes the **median** of the remaining four `down_mbps` values as `baseline_mbps`. If the coefficient of variation of those four exceeds 20%, warn and ask the user to repeat. Calibration probes use the §6.2 time limits, the 2 s window included; their `N` is the larger of the configured payload and 32 MiB (33554432 bytes), clamped to `hello.limits`. `warmup_ok = false` does not discard a calibration probe. Calibration and recording never run at the same time. The run is discarded when the `link_key` changes or some of its link reads are nil and others are not.
-- **Storage:** baseline is stored on-device per network: under `ssid:<name>` when the link has a name, else under its `link_key`. One baseline serves every access point of that name; the `unknown` baseline serves only links that could not be read. It is stored with `calibrated_at_ms`. It is re-used across sessions until recalibrated. It is exported in `samples.csv` and `session.json`.
+- **Storage:** baseline is stored on-device per network: under `ssid:<name>` when the link has a name, else under its `link_key`. One baseline serves every access point of that name; the `unknown` baseline serves only samples without a link that were measured without precise location permission. With that permission a sample without a link has no baseline, and a calibration that reads no link stores none. It is stored with `calibrated_at_ms`. It is re-used across sessions until recalibrated. It is exported in `samples.csv` and `session.json`.
 - **Quality ratio:** `quality_ratio = down_mbps / baseline_mbps` with the baseline of the sample's network, rounded to 3 decimals. If no baseline exists for that link, or if `down_mbps` is null, `quality_ratio` is null — the app MUST NOT substitute `nic_mbps` or a guessed value.
 - **UI:** the heatmap metric selector offers `down_mbps` (absolute), `quality_ratio` (normalized, default when calibrated), and `rtt_ms`. Cells whose network has no baseline are shown in absolute mode with a "not calibrated" badge.
 - **Sanity check only:** if `down_mbps > 1.2 * nic_mbps`, the app MAY show a "measurement anomaly" hint; it MUST NOT clamp the value.
@@ -847,7 +847,7 @@ TXT strings, in order: `v=1`, `id=4f3a9c8e1d214a3bb1f0d2e6c7a59b01`, `proto=http
 | T-20 | 1 MiB warm-up then 8 MiB measured on same connection | measured throughput ≥ single-request throughput (cwnd opened); `warmup_ok = true` |
 | T-21 | warm-up still running 1 s after its request, measured succeeds on a new connection | sample recorded with `warmup_ok = false`, status `ok` |
 | T-22 | 5 calibration probes | `baseline_mbps` = median of last 4; CoV > 20% triggers warning |
-| T-23 | sample on uncalibrated link | `baseline_mbps`, `quality_ratio` empty; UI shows "not calibrated" |
+| T-23 | sample on uncalibrated link, or without a link under precise location permission | `baseline_mbps`, `quality_ratio` empty; UI shows "not calibrated" |
 | T-24 | 4 parallel streams | server accepts 4 concurrent downloads; `streams = 4` in CSV; aggregate >= single-stream |
 
 ### 15.4 M1 exit checklist
