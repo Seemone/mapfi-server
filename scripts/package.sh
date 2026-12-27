@@ -2,6 +2,10 @@
 # Builds one download of the server into dist/.
 #
 # Usage: scripts/package.sh <macos-universal|linux-x86_64|linux-aarch64|windows-x86_64>
+#
+# With MACOS_SIGN_IDENTITY set, the macOS program is signed with that Developer
+# ID and notarized by Apple; NOTARY_KEY_FILE, NOTARY_KEY_ID and NOTARY_ISSUER_ID
+# name the App Store Connect key. Without it the program is only signed ad hoc.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -33,7 +37,19 @@ for target in $targets; do
 done
 if [ "$name" = macos-universal ]; then
   lipo -create "${built[@]}" -output "$stage/$bin"
-  codesign --force --sign - "$stage/$bin"
+  if [ -n "${MACOS_SIGN_IDENTITY:-}" ]; then
+    codesign --force --options runtime --timestamp --identifier org.caldana.mapfi-server \
+      --sign "$MACOS_SIGN_IDENTITY" "$stage/$bin"
+    ditto -c -k "$stage/$bin" "$out/package/notarize.zip"
+    xcrun notarytool submit "$out/package/notarize.zip" --wait --timeout 20m \
+      --key "$NOTARY_KEY_FILE" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID"
+    # Fails unless Apple accepted exactly this program. The approval takes a
+    # moment to appear, and macOS remembers a "no" from a check made too early.
+    sleep 60
+    codesign --verify --strict --check-notarization -R="notarized" --verbose=2 "$stage/$bin"
+  else
+    codesign --force --options runtime --sign - "$stage/$bin"
+  fi
 else
   cp "${built[0]}" "$stage/$bin"
 fi

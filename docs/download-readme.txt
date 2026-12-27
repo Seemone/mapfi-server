@@ -23,11 +23,8 @@ Stop it with Ctrl-C. To check that everything works, run "selftest" instead of
 If your computer warns you
 --------------------------
 
-The program isn't signed yet, so your computer may not recognise it.
-
-macOS: if it says the program can't be opened or can't be checked, close the
-message and open System Settings > Privacy & Security, then choose "Open
-Anyway" next to mapfi-server.
+macOS: the program is signed and checked by Apple. The first start needs an
+Internet connection; if macOS asks whether to open it, choose "Open".
 
 Windows: if "Windows protected your PC" appears, choose "More info", then "Run
 anyway". When the firewall asks, allow access on private networks.

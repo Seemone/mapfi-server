@@ -18,6 +18,8 @@ jobs:
   build:
     name: build / ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
+    # Holds the Apple signing secrets; it accepts version tags only.
+    environment: ${{ github.ref_type == 'tag' && matrix.name == 'macos-universal' && 'release' || '' }}
     timeout-minutes: 30
     strategy:
       matrix:
@@ -65,6 +67,42 @@ jobs:
       - name: Test the 64-bit ARM Linux build
         if: matrix.name == 'linux-aarch64'
         run: cargo test --workspace --locked --quiet --target ${{ matrix.targets }}
+
+      # A release without a signed Mac program must not happen, so a missing
+      # secret stops the build here.
+      - name: Prepare signing the Mac program
+        if: github.ref_type == 'tag' && matrix.name == 'macos-universal'
+        env:
+          CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          NOTARY_KEY: ${{ secrets.NOTARY_KEY }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          for name in CERTIFICATE_P12 CERTIFICATE_PASSWORD NOTARY_KEY NOTARY_KEY_ID NOTARY_ISSUER_ID; do
+            [ -n "${!name}" ] || { echo "the secret for $name is missing" >&2; exit 1; }
+          done
+          umask 077
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password=$(openssl rand -hex 24)
+          printf '%s' "$CERTIFICATE_P12" | base64 -D > "$RUNNER_TEMP/certificate.p12"
+          printf '%s' "$NOTARY_KEY" > "$RUNNER_TEMP/notary.p8"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          rm "$RUNNER_TEMP/certificate.p12"
+          identity=$(security find-identity -v -p codesigning "$keychain" | awk '/Developer ID Application/ {print $2; exit}')
+          [ -n "$identity" ] || { echo "no Developer ID Application certificate in the secret" >&2; exit 1; }
+          {
+            echo "MACOS_SIGN_IDENTITY=$identity"
+            echo "NOTARY_KEY_FILE=$RUNNER_TEMP/notary.p8"
+            echo "NOTARY_KEY_ID=$NOTARY_KEY_ID"
+            echo "NOTARY_ISSUER_ID=$NOTARY_ISSUER_ID"
+          } >> "$GITHUB_ENV"
 
       - name: Build, check and pack
         run: scripts/package.sh ${{ matrix.name }}
