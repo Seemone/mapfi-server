@@ -1,0 +1,107 @@
+# Pre-built downloads.
+#
+# A version tag (v0.1.0) builds every download and puts them in a DRAFT release;
+# a person looks at it and publishes it. Started by hand, the workflow builds
+# the same files without a release, to try a change to this file.
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build / ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        include:
+          - name: macos-universal
+            os: macos-15
+            targets: aarch64-apple-darwin x86_64-apple-darwin
+          - name: linux-x86_64
+            os: ubuntu-22.04
+            targets: x86_64-unknown-linux-musl
+          - name: linux-aarch64
+            os: ubuntu-24.04-arm
+            targets: aarch64-unknown-linux-musl
+          - name: windows-x86_64
+            os: windows-2022
+            targets: x86_64-pc-windows-msvc
+    defaults:
+      run:
+        shell: bash
+    env:
+      RUSTUP_TOOLCHAIN: "1.85.0"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: The tag and Cargo.toml name the same version
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "tag $GITHUB_REF_NAME, Cargo.toml $version" >&2; exit 1; }
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install 1.85.0 --profile minimal --no-self-update
+          rustup target add ${{ matrix.targets }}
+          if [ "${{ runner.os }}" = Linux ]; then
+            sudo apt-get update
+            sudo apt-get install -y musl-tools
+          fi
+
+      # The other systems run the whole suite in ci.yml; this one isn't there.
+      - name: Test the 64-bit ARM Linux build
+        if: matrix.name == 'linux-aarch64'
+        run: cargo test --workspace --locked --quiet --target ${{ matrix.targets }}
+
+      - name: Build, check and pack
+        run: scripts/package.sh ${{ matrix.name }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mapfi-server-${{ matrix.name }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # create the draft release
+      id-token: write # sign the statement of origin
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum mapfi-server-* | tee SHA256SUMS
+
+      - name: State where the files were built
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: dist/mapfi-server-*
+
+      - name: Draft the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" \
+            --draft --verify-tag --generate-notes --title "MapFi server $GITHUB_REF_NAME"

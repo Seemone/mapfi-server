@@ -19,3 +19,5 @@ design/.applying.d/
 *.profraw
 *.profdata
 lcov.info
+# Packed downloads
+/dist/
