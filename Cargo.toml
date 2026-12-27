@@ -4,6 +4,8 @@ version = "0.1.0"
 edition = "2021"
 rust-version = "1.85"
 description = "MapFi measurement server: v1 HTTP protocol core, config and selftest"
+license = "MIT"
+repository = "https://github.com/Seemone/mapfi-server"
 publish = false
 
 [dependencies]

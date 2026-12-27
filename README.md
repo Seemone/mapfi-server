@@ -1,20 +1,58 @@
-# MapFi — server (Rust)
+# MapFi server
 
-This is the measurement-server repository.
+The measurement server for [MapFi](https://github.com/Seemone/mapfi), an iPhone app that shows how fast your WiFi is in every part of your home.
 
-## Read first
+The app finds this server on your network and downloads test data from it to measure the speed where you are standing. **You need both parts:**
 
-- [`INTERFACE.md`](INTERFACE.md) — **normative** contract. Implement exactly §2 (mDNS/TXT/SRV), §3–§6 (HTTP endpoints, error model, measurement semantics), §7 (versioning), **§10 (portability — binding)**, §15 (conformance checklist).
-- [`SPEC.md`](SPEC.md) — product context; §5 architecture and §6 server summary.
+- **Server (this repository):** one program, nothing else to install.
+- **App:** [mapfi](https://github.com/Seemone/mapfi), Swift / SwiftUI, iOS 17 or later.
 
-When this folder is split into its own repo, copy `INTERFACE.md` to the repo root and keep it byte-identical to the app's copy; any protocol change bumps `protocol`.
+## Getting started
 
-## Hard constraints
+Run it on a computer connected to the router by cable if possible; otherwise the computer's own WiFi limits the result. You need [Rust](https://rustup.rs) 1.85 or later.
 
-- One self-contained binary. **No OS daemon, utility, or privileged install** — mDNS is answered in-process in Rust on every supported OS (Linux glibc/musl, macOS, Windows, BSDs).
-- Portable crates only (`tokio`, `axum`/`hyper`, `serde`, `mdns-sd` or equivalent, `socket2`, `if-addrs`, `dirs`, `uuid`, `clap`, `tracing`, `ctrlc`). No hardcoded paths, no `/proc`, no shelling out.
-- If UDP 5353 cannot be bound, keep serving HTTP and print a clear diagnostic; never crash (manual discovery still works).
-- No persistence of client data, no logs of measurements, no outbound Internet calls.
-- `mapfi-server selftest` must print an all-ok JSON report — this is the OS-independent conformance check.
+```sh
+cargo build --release
+./target/release/mapfi-server serve
+```
 
-Rust interface stubs are in [`INTERFACE.md` §13](INTERFACE.md); the Tier-1/Tier-2 verification matrix is in [§10](INTERFACE.md).
+Now open the app: the server appears in the list by itself. If it doesn't, type the computer's address and the port (8787 unless you changed it).
+
+`mapfi-server selftest` checks that everything works on this computer and prints a JSON report. On Windows, see [the first start](docs/windows-first-run.md) for the firewall question.
+
+## Settings
+
+All optional. A command-line option wins over the environment variable, which wins over the config file.
+
+| Option | Environment | Meaning |
+|---|---|---|
+| `--port` | `MAPFI_PORT` | TCP port, 8787 by default; 0 lets the system choose |
+| `--name` | `MAPFI_NAME` | Name shown in the app |
+| `--server-id` | `MAPFI_SERVER_ID` | Fixed identity, 32 lowercase hex characters |
+| `--nic-mbps` | `MAPFI_NIC_MBPS` | Speed of the computer's network port, for information only |
+| `--config` | `MAPFI_CONFIG` | Path of the config file |
+
+## Security and privacy
+
+The server has no login and answers anyone who can reach it, so run it on a network you trust and don't open its port to the Internet. It stores no client data or measurements and makes no Internet connections.
+
+## Development
+
+```sh
+cargo test --workspace --locked
+cargo clippy --workspace --all-targets --all-features -- -D warnings
+cargo fmt --all -- --check
+```
+
+- One self-contained program: no system service, no administrator rights. Bonjour is answered in-process on every system.
+- Portable: no fixed paths, no `/proc`, no calls to other programs.
+- If UDP port 5353 is taken, it keeps serving and says so; the app can still connect by address.
+- GitHub Actions builds and tests on Linux, macOS and Windows; the BSDs are best effort.
+
+- [`SPEC.md`](SPEC.md): what the product does and why.
+- [`INTERFACE.md`](INTERFACE.md): the binding contract between app and server. Both repositories keep an identical copy of both files; a protocol change must be made in both and raises `protocol`.
+- `design`: requirements, decisions and the history of each change.
+
+## Licence
+
+[MIT](LICENSE)
