@@ -1,3 +1,5 @@
 **/registry.yaml merge=pa-registry
 **/lint-ack.yaml merge=pa-list
 **/rule-overrides.yaml merge=pa-list
+**/ledger.md merge=pa-list
+**/deltas/*/manifest.yaml merge=pa-list
