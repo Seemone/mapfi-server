@@ -1,11 +1,11 @@
 # MapFi server
 
-The measurement server for [MapFi](https://github.com/Seemone/mapfi), an iPhone app that shows how fast your WiFi is in every part of your home.
+The measurement server for MapFi, an iPhone app that shows how fast your WiFi is in every part of your home.
 
 The app finds this server on your network and downloads test data from it to measure the speed where you are standing. **You need both parts:**
 
 - **Server (this repository):** one program, nothing else to install.
-- **App:** [mapfi](https://github.com/Seemone/mapfi), Swift / SwiftUI, iOS 17 or later.
+- **App:** MapFi for iPhone, iOS 17 or later. It will be available in the App Store.
 
 ## Getting started
 
@@ -64,7 +64,7 @@ cargo fmt --all -- --check
 - GitHub Actions builds and tests on Linux, macOS and Windows; the BSDs are best effort.
 
 - [`SPEC.md`](SPEC.md): what the product does and why.
-- [`INTERFACE.md`](INTERFACE.md): the binding contract between app and server. Both repositories keep an identical copy of both files; a protocol change must be made in both and raises `protocol`.
+- [`INTERFACE.md`](INTERFACE.md): the binding contract between app and server. The app keeps an identical copy of both files; a protocol change must be made in both and raises `protocol`.
 - `design`: requirements, decisions and the history of each change.
 
 ## Licence
