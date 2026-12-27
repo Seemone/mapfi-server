@@ -9,6 +9,9 @@
 // Test names carry their Testing Plan row id verbatim (T-<row>).
 #![allow(non_snake_case)]
 
+#[path = "common/process.rs"]
+mod process;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream, UdpSocket};
@@ -75,9 +78,13 @@ struct Live {
 
 fn base_command(home: &Path) -> Command {
     let mut command = Command::new(BIN);
-    command.env_clear();
+    process::isolate(&mut command);
     command.env("HOME", home);
     command.env("XDG_CONFIG_HOME", home.join("xdg"));
+    // Windows takes its default config folder from the system, not from the
+    // environment, so the tests would share the real one.
+    #[cfg(windows)]
+    command.env("MAPFI_CONFIG", home.join("config.toml"));
     // Keep the coverage profile destination so the instrumented child process
     // writes its own profile; without it the run silently loses coverage.
     if let Ok(profile) = std::env::var("LLVM_PROFILE_FILE") {
@@ -162,7 +169,7 @@ impl Live {
 
     /// Stops the process and returns every stderr byte it wrote.
     fn stop(&mut self) -> String {
-        terminate(&mut self.child);
+        process::stop(&mut self.child);
         let mut rest = String::new();
         if let Some(mut reader) = self.stderr.take() {
             let _ = reader.read_to_string(&mut rest);
@@ -173,27 +180,8 @@ impl Live {
 
 impl Drop for Live {
     fn drop(&mut self) {
-        terminate(&mut self.child);
+        process::stop(&mut self.child);
     }
-}
-
-/// Stops a serving child the way an operator would: SIGINT drains in-flight
-/// requests and exits 0. On hosts without signals the child is killed.
-#[cfg(unix)]
-fn terminate(child: &mut Child) {
-    let pid = child.id() as libc::pid_t;
-    // SAFETY: the pid belongs to the child this test spawned and the call has
-    // no memory-safety preconditions.
-    unsafe {
-        libc::kill(pid, libc::SIGINT);
-    }
-    let _ = child.wait();
-}
-
-#[cfg(not(unix))]
-fn terminate(child: &mut Child) {
-    let _ = child.kill();
-    let _ = child.wait();
 }
 
 // --------------------------------------------------------------- raw client
@@ -832,7 +820,8 @@ fn test_T_cfg_no_client_data() {
             "--port",
             "0",
         ],
-        &[],
+        // A name of its own: a clash with a server of another test is logged.
+        &[("MAPFI_NAME", "No Client Data")],
     );
     let mut conn = live.connect();
     assert_eq!(conn.request("GET", "/v1/hello").status, 200);
@@ -1093,7 +1082,12 @@ fn test_T_download_caps() {
 
 #[test]
 fn test_T_download_no_logging() {
-    let mut live = start_serve(TempDir::new("download-no-logging"), &["--port", "0"], &[]);
+    let mut live = start_serve(
+        TempDir::new("download-no-logging"),
+        &["--port", "0"],
+        // A name of its own: a clash with a server of another test is logged.
+        &[("MAPFI_NAME", "Download No Logging")],
+    );
     let download = live.connect().request("GET", "/v1/download?bytes=1024");
     assert_eq!(download.status, 200);
     let logs = live.stop();
@@ -1286,7 +1280,8 @@ fn test_T_selftest_json() {
     let output = run_cli(&["selftest"], &[], &home);
     assert!(
         output.status.success(),
-        "selftest exits 0; stderr: {}",
+        "selftest exits 0; stdout: {}; stderr: {}",
+        String::from_utf8_lossy(&output.stdout),
         String::from_utf8_lossy(&output.stderr)
     );
     let report: serde_json::Value =

@@ -12,6 +12,9 @@
 // Test names carry their Testing Plan row id verbatim (T-<row>).
 #![allow(non_snake_case)]
 
+#[path = "common/process.rs"]
+mod process;
+
 mod common;
 
 use std::collections::BTreeMap;
@@ -75,9 +78,13 @@ struct Server {
 
 fn base_command(home: &Path) -> Command {
     let mut command = Command::new(BIN);
-    command.env_clear();
+    process::isolate(&mut command);
     command.env("HOME", home);
     command.env("XDG_CONFIG_HOME", home.join("xdg"));
+    // Windows takes its default config folder from the system, not from the
+    // environment, so the tests would share the real one.
+    #[cfg(windows)]
+    command.env("MAPFI_CONFIG", home.join("config.toml"));
     // Keep the coverage profile destination so the instrumented child process
     // writes its own profile; without it the run silently loses coverage.
     if let Ok(profile) = std::env::var("LLVM_PROFILE_FILE") {
@@ -161,7 +168,7 @@ impl Server {
     }
 
     fn stop(&mut self) -> String {
-        terminate(&mut self.child);
+        process::stop(&mut self.child);
         let mut rest = String::new();
         if let Some(mut reader) = self.stderr.take() {
             let _ = reader.read_to_string(&mut rest);
@@ -172,26 +179,8 @@ impl Server {
 
 impl Drop for Server {
     fn drop(&mut self) {
-        terminate(&mut self.child);
+        process::stop(&mut self.child);
     }
-}
-
-/// Stops a serving child the way an operator would: SIGINT drains and exits 0.
-#[cfg(unix)]
-fn terminate(child: &mut Child) {
-    let pid = child.id() as libc::pid_t;
-    // SAFETY: the pid belongs to the child this test spawned and the call has
-    // no memory-safety preconditions.
-    unsafe {
-        libc::kill(pid, libc::SIGINT);
-    }
-    let _ = child.wait();
-}
-
-#[cfg(not(unix))]
-fn terminate(child: &mut Child) {
-    let _ = child.kill();
-    let _ = child.wait();
 }
 
 // --------------------------------------------------------------- raw client

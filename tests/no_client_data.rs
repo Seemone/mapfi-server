@@ -11,9 +11,12 @@
 // Test names carry their Testing Plan row id verbatim (T-<row>).
 #![allow(non_snake_case)]
 
+#[path = "common/process.rs"]
+mod process;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{BufRead, BufReader, Read, Write};
-use std::net::{SocketAddr, TcpStream};
+use std::net::{Ipv4Addr, SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStderr, Command, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -117,7 +120,7 @@ fn env_pairs(root: &Path, config_path: &Path) -> Vec<(String, String)> {
 }
 
 fn apply_env(command: &mut Command, env: &[(String, String)]) {
-    command.env_clear();
+    process::isolate(command);
     for (key, value) in env {
         command.env(key, value);
     }
@@ -131,7 +134,7 @@ struct Session {
 
 impl Session {
     fn stop(&mut self) -> (String, String) {
-        terminate(&mut self.child);
+        process::stop(&mut self.child);
         let mut stderr = String::new();
         let _ = self.reader.read_to_string(&mut stderr);
         let mut stdout = String::new();
@@ -140,23 +143,6 @@ impl Session {
         }
         (stderr, stdout)
     }
-}
-
-#[cfg(unix)]
-fn terminate(child: &mut Child) {
-    let pid = child.id() as libc::pid_t;
-    // SAFETY: the pid belongs to the child this test spawned and the call has
-    // no memory-safety preconditions.
-    unsafe {
-        libc::kill(pid, libc::SIGINT);
-    }
-    let _ = child.wait();
-}
-
-#[cfg(not(unix))]
-fn terminate(child: &mut Child) {
-    let _ = child.kill();
-    let _ = child.wait();
 }
 
 /// One full run: serve every endpoint, then the CLI selftest, around tree
@@ -213,7 +199,8 @@ fn full_run(tag: &str) -> FullRun {
     let work_dir_before = snapshot(&work_dir);
 
     // A full pass over the endpoints on one keep-alive connection.
-    let mut stream = TcpStream::connect(addr).expect("connect");
+    // 0.0.0.0 is a listen address; Windows refuses to connect to it.
+    let mut stream = TcpStream::connect((Ipv4Addr::LOCALHOST, addr.port())).expect("connect");
     stream
         .set_read_timeout(Some(std::time::Duration::from_secs(120)))
         .expect("read timeout");

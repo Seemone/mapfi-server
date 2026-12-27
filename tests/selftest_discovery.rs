@@ -10,6 +10,9 @@
 // Test names carry their Testing Plan row id verbatim (T-<row>).
 #![allow(non_snake_case)]
 
+#[path = "common/process.rs"]
+mod process;
+
 use std::io::{BufRead, BufReader, Read};
 use std::net::{Ipv4Addr, SocketAddr, TcpListener, UdpSocket};
 use std::path::{Path, PathBuf};
@@ -63,9 +66,13 @@ impl std::ops::Deref for TempDir {
 
 fn base_command(home: &Path) -> Command {
     let mut command = Command::new(BIN);
-    command.env_clear();
+    process::isolate(&mut command);
     command.env("HOME", home);
     command.env("XDG_CONFIG_HOME", home.join("xdg"));
+    // Windows takes its default config folder from the system, not from the
+    // environment, so the tests would share the real one.
+    #[cfg(windows)]
+    command.env("MAPFI_CONFIG", home.join("config.toml"));
     if let Ok(profile) = std::env::var("LLVM_PROFILE_FILE") {
         command.env("LLVM_PROFILE_FILE", profile);
     }
@@ -220,26 +227,9 @@ fn startup_port(line: &str) -> u16 {
         .port()
 }
 
-#[cfg(unix)]
-fn interrupt(child: &mut Child) -> std::process::ExitStatus {
-    let pid = child.id() as libc::pid_t;
-    // SAFETY: the pid belongs to the child this test spawned and the call has
-    // no memory-safety preconditions.
-    unsafe {
-        libc::kill(pid, libc::SIGINT);
-    }
-    child.wait().expect("the child exits")
-}
-
-#[cfg(not(unix))]
-fn interrupt(child: &mut Child) -> std::process::ExitStatus {
-    let _ = child.kill();
-    child.wait().expect("the child exits")
-}
-
 impl Live {
     fn stop(mut self) -> (String, std::process::ExitStatus) {
-        let status = interrupt(&mut self.child);
+        let status = process::stop(&mut self.child);
         let mut rest = String::new();
         if let Some(mut reader) = self.stderr.take() {
             let _ = reader.read_to_string(&mut rest);
@@ -250,7 +240,7 @@ impl Live {
 
 impl Drop for Live {
     fn drop(&mut self) {
-        let _ = interrupt(&mut self.child);
+        let _ = process::stop(&mut self.child);
     }
 }
 
