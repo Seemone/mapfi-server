@@ -10,6 +10,8 @@ mod http;
 mod protocol;
 mod service;
 
-fn main() {
-    std::process::exit(cli::run());
+fn main() -> std::process::ExitCode {
+    // Returning, unlike `process::exit`, runs the exit handlers on Windows too;
+    // the coverage data of a test run is written by one of them.
+    std::process::ExitCode::from(cli::run())
 }

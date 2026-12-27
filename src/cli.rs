@@ -77,7 +77,7 @@ struct SelftestArgs {
 
 /// Parses the command line and runs one command; the returned value is the
 /// process exit status.
-pub fn run() -> i32 {
+pub fn run() -> u8 {
     let cli = match Cli::try_parse() {
         Ok(cli) => cli,
         Err(error) => return parse_failure(error),
@@ -93,7 +93,7 @@ pub fn run() -> i32 {
     }
 }
 
-fn parse_failure(error: clap::Error) -> i32 {
+fn parse_failure(error: clap::Error) -> u8 {
     use clap::error::ErrorKind;
     match error.kind() {
         ErrorKind::DisplayHelp | ErrorKind::DisplayVersion => {
@@ -120,7 +120,7 @@ fn short_clap_message(kind: clap::error::ErrorKind) -> &'static str {
     }
 }
 
-fn serve_command(args: ServeArgs) -> i32 {
+fn serve_command(args: ServeArgs) -> u8 {
     let overrides = Overrides {
         config: args.config,
         port: args.port,
@@ -142,7 +142,7 @@ fn serve_command(args: ServeArgs) -> i32 {
     runtime.block_on(serve(config))
 }
 
-fn selftest_command(args: SelftestArgs) -> i32 {
+fn selftest_command(args: SelftestArgs) -> u8 {
     let overrides = Overrides {
         config: args.config,
         ..Overrides::default()
@@ -161,12 +161,12 @@ fn selftest_command(args: SelftestArgs) -> i32 {
     runtime.block_on(selftest(config))
 }
 
-fn startup_failure(message: &str) -> i32 {
+fn startup_failure(message: &str) -> u8 {
     eprintln!("{BIN_NAME}: {message}");
     2
 }
 
-async fn serve(config: Config) -> i32 {
+async fn serve(config: Config) -> u8 {
     // Install the signal handlers before the listener exists so a signal that
     // arrives right after startup is drained instead of killing the process.
     let shutdown = install_shutdown();
@@ -244,7 +244,7 @@ fn install_shutdown() -> watch::Receiver<bool> {
     receiver
 }
 
-async fn selftest(config: Config) -> i32 {
+async fn selftest(config: Config) -> u8 {
     let listener = match TcpListener::bind((Ipv4Addr::UNSPECIFIED, 0)).await {
         Ok(listener) => listener,
         Err(error) => return startup_failure(&format!("cannot bind an ephemeral port: {error}")),
@@ -374,7 +374,7 @@ pub fn all_ok(checks: &[SelftestCheck], discovery: Option<&SelftestCheck>) -> bo
 }
 
 /// Process exit status of a selftest run: `0` exactly when the report is ok.
-pub fn selftest_exit_code(report: &SelftestReport) -> i32 {
+pub fn selftest_exit_code(report: &SelftestReport) -> u8 {
     if report.ok {
         0
     } else {
