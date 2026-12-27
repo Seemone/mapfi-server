@@ -49,6 +49,8 @@
 6. **Close loop (optional in v1)** — Return to the start point and press *Close loop* to correct drift.
 7. **Result** — Top-down view with heatmap, list of weak spots, per-floor and per-link filters, PNG/CSV export. The survey is saved while it is measured and is on the map again when the app opens; Start continues it once the phone recognises the place.
 
+**Demo** — *Try the demo* on the setup screen plays an invented walk through an invented two-floor home. It needs no server, calibration or LiDAR.
+
 **Declared usage constraints shown to the user:** adequate light and textured walls are needed; glass and pure white surfaces degrade the mesh; each throughput measurement needs 1–3 s of dwell time; keep Wi‑Fi enabled and Local Network and precise location permission granted so SSID/BSSID can be recorded.
 
 ---
@@ -77,6 +79,7 @@
 | FR-18 | Rebuild on config change | Changing radius, exponent, metric, link filter, or floor replays the stored samples to recompute a reproducible grid. Export uses this replayed grid. |
 | FR-19 | Calibration | For each network name (for a link without a name, each `link_key`), a 5-probe calibration near the AP yields `baseline_mbps` (median of the last 4). `quality_ratio = down_mbps / baseline_mbps`; null when uncalibrated — never substitute `nic_mbps` or a guess. Baseline is stored on-device and exported. A calibration download is at most the larger of the maximum payload size and 32 MiB, within the server's limit, and stops at the same 2 s as a sample's. Calibration and recording never run together. A sample without a network, measured while the app may read it, counts as uncalibrated. With precise location allowed, Start and Calibrate need a network name or access point. |
 | FR-20 | Saved survey | The survey is saved automatically from its first measurement on, failed ones included, and continued after a restart, a phone call or an app switch once the phone recognises the place (`ARWorldMap`). Only *Clear survey* removes it. |
+| FR-21 | Demo | *Try the demo* plays the same 30-second walk every time, with the app's own map, results and export. Start and Stop continue and pause it; Calibrate, Clear survey, Settings and the camera are not offered. Every real walk is saved, the demo never is: FR-20 does not apply to it, and saved survey, server, calibrations and settings stay as they were. |
 
 ---
 
@@ -86,7 +89,7 @@
 - **Perceived latency:** a sample appears on the map within 5 s of its probe's start; incremental refinement of affected cells completes within 100 ms for typical home grids (≤ 800×800 cells).
 - **Stability:** loss of tracking (`ARCamera.TrackingState.notAvailable` / `.limited`) suspends sampling, shows a warning, and resumes automatically. Samples taken during interrupted tracking are discarded. Once a survey has a measurement and while saving works, a crash loses at most the last few seconds of walls and path; every finished measurement is saved at once. After the camera was interrupted nothing is measured until the phone recognises the place.
 - **Memory:** grid max 800×800 cells at 10 cm (~40 m per side); beyond that, warn and reduce resolution. Per-cell aggregate is 3 × `Float64` + count.
-- **Privacy:** no camera frame, position, or WiFi datum ever leaves the device; only HTTP requests to the LAN server. The app has the Access Wi-Fi Information entitlement and asks for location permission only so iOS returns SSID and BSSID; it never reads a position. The server logs nothing containing client data. The saved survey stays in the app's private storage, is excluded from backups and holds no geographic location. Camera data for recognising the place is stored with the survey, is excluded from backups and is never sent or exported.
+- **Privacy:** no camera frame, position, or WiFi datum ever leaves the device; only HTTP requests to the LAN server. The app has the Access Wi-Fi Information entitlement and asks for location permission only so iOS returns SSID and BSSID; it never reads a position. The server logs nothing containing client data. The saved survey stays in the app's private storage, is excluded from backups and holds no geographic location. Camera data for recognising the place is stored with the survey, is excluded from backups and is never sent or exported. The demo uses no camera, location or network, and asks for no permission.
 - **Power:** AR + network in foreground only; no background activity.
 - **Accessibility:** VoiceOver labels on controls; the heatmap uses five traffic-light colours, explained by a legend with their limits, and need not be readable without colour.
 - **Offline behavior:** if no server is discovered and manual connection fails, surveys can still record position/link/floor with `status = unavailable` for quality fields; the UI must say so explicitly.
@@ -210,7 +213,7 @@ sample_id,t_ms,floor_id,x_m,y_m,z_m,alt_m,link_key,ssid,bssid,link_stable,warmup
 - `streams`: 1–4 (1 = normal mode).
 - `baseline_mbps` / `quality_ratio`: per-network calibrated reference and normalized quality; empty when uncalibrated.
 
-**`heatmap.png`** — top-down view of the selected floor/link/metric, turned and framed as on the result screen, with wall lines, a five-colour legend band without numbers and *unmeasured* hatch. No-connection marks are drawn as on the result screen.
+**`heatmap.png`** — top-down view of the selected floor/link/metric, turned and framed as on the result screen, with wall lines, a five-colour legend band without numbers and *unmeasured* hatch. No-connection marks are drawn as on the result screen. The demo's picture has a strip below the legend band that reads "Demo", and the demo's files are named `mapfi-demo-…`.
 
 **`session.json` (optional in v1, recommended for v1.1)** — walls, samples, settings, link-switch events, floor baselines and export provenance. This is the hook for the temporal "before/after router move" comparison in §12. The automatically saved survey is a private file of the app, not an export format.
 
@@ -218,8 +221,8 @@ sample_id,t_ms,floor_id,x_m,y_m,z_m,alt_m,link_key,ssid,bssid,link_stable,warmup
 
 ## 8. Screens
 
-1. **Setup** — discovered server list (name, id suffix, RTT) + manual host/port; *Connect* test; link status (SSID/BSSID or *unknown*); *Calibrate this network* button (near-AP baseline).
-2. **Survey (live)** — map, with the AR view above it on demand, sample counter, floor selector, badge with network name and BSSID, tracking status, *Stop*; transient "Switched network" and "Refining…" indicators. The map is unmirrored, straightened once a wall direction is clear, and turned 90° by a button. Failed measurements show as no-connection marks, explained in the legend. After Stop a button hides the path and its dots, and shows them again. After Stop, *Clear survey* deletes the survey once the user confirms. While the phone looks for the place the screen says "Look around to continue". A damaged file and a failed save are reported here.
+1. **Setup** — discovered server list (name, id suffix, RTT) + manual host/port; *Connect* test; link status (SSID/BSSID or *unknown*); *Calibrate this network* button (near-AP baseline). *Try the demo* is below the server list.
+2. **Survey (live)** — map, with the AR view above it on demand, sample counter, floor selector, badge with network name and BSSID, tracking status, *Stop*; transient "Switched network" and "Refining…" indicators. The map is unmirrored, straightened once a wall direction is clear, and turned 90° by a button. Failed measurements show as no-connection marks, explained in the legend. After Stop a button hides the path and its dots, and shows them again. After Stop, *Clear survey* deletes the survey once the user confirms. While the phone looks for the place the screen says "Look around to continue". A damaged file and a failed save are reported here. In the demo a "Demo" label and *End demo* replace *Calibrate* and Settings; the label is on the result screen too.
 3. **Result** — top-down map zoomed to the walked area, with walls and the same 90° button, metric selector (down / RTT / quality ratio), floor selector, link filter (All / by SSID / by BSSID), "5 worst spots" list, export buttons, "not calibrated" badge where applicable. No-connection marks show for every link filter and metric.
 4. **Settings** — maximum payload bytes, distance threshold, heatmap radius/exponent, floor threshold, server selection, link labels.
 
