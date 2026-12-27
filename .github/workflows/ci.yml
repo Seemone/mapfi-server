@@ -85,6 +85,11 @@ jobs:
           components: rustfmt, clippy, llvm-tools-preview
           targets: ${{ matrix.target }}
 
+      - name: Install cargo-llvm-cov
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov
+
       - name: Install target prerequisites and select the target
         run: |
           set -euo pipefail
