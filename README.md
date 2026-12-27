@@ -63,8 +63,7 @@ cargo fmt --all -- --check
 - If UDP port 5353 is taken, it keeps serving and says so; the app can still connect by address.
 - GitHub Actions builds and tests on Linux, macOS and Windows; the BSDs are best effort.
 
-- [`SPEC.md`](SPEC.md): what the product does and why.
-- [`INTERFACE.md`](INTERFACE.md): the binding contract between app and server. The app keeps an identical copy of both files; a protocol change must be made in both and raises `protocol`.
+- [`INTERFACE.md`](INTERFACE.md): the binding contract between app and server. The app keeps an identical copy; a protocol change must be made in both and raises `protocol`.
 - `design`: requirements, decisions and the history of each change.
 
 ## Licence
