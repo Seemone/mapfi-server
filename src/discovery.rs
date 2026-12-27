@@ -1765,6 +1765,11 @@ mod tests {
         while engine.state() != State::Serving {
             guard += 1;
             assert!(guard < 16, "the responder reaches Serving");
+            // Read the looped-back probes while still probing, as the responder
+            // thread does; read later, they would be answered as queries.
+            while let Ok(Some(received)) = engine.transport.recv(Duration::ZERO) {
+                engine.on_packet(&received);
+            }
             clock.set(engine.next_deadline());
             engine.tick();
         }
@@ -1773,7 +1778,7 @@ mod tests {
             return;
         };
         let Some(client) = joined_client(port) else {
-            eprintln!("skipped (ENV-007): the loopback interface cannot join the group");
+            eprintln!("skipped (ENV-007): no interface carries the mDNS group");
             return;
         };
 
@@ -1791,10 +1796,8 @@ mod tests {
         for (name, qtype) in queries {
             let query = wire::encode_query(11, &name, qtype, false);
             client.send_to(&query, group).expect("the query is sent");
-            let Some(reply) = pump_reply(&mut engine, &client) else {
-                eprintln!("skipped (ENV-007): no multicast reply for {name}");
-                return;
-            };
+            let reply = pump_reply(&mut engine, &client)
+                .unwrap_or_else(|| panic!("a multicast reply arrives for {name}"));
             assert!(
                 reply
                     .answers
@@ -1812,7 +1815,15 @@ mod tests {
         );
     }
 
+    /// A client on the first interface that can really send to the group.
     fn joined_client(port: u16) -> Option<std::net::UdpSocket> {
+        net::eligible_interfaces()
+            .iter()
+            .filter_map(net::Interface::v4_address)
+            .find_map(|address| joined_client_on(port, address))
+    }
+
+    fn joined_client_on(port: u16, interface: Ipv4Addr) -> Option<std::net::UdpSocket> {
         use socket2::{Domain, Protocol, Socket, Type};
         let socket = Socket::new(Domain::IPV4, Type::DGRAM, Some(Protocol::UDP)).ok()?;
         socket.set_reuse_address(true).ok()?;
@@ -1821,14 +1832,18 @@ mod tests {
         let address = SocketAddr::from((Ipv4Addr::UNSPECIFIED, port));
         socket.bind(&address.into()).ok()?;
         socket
-            .join_multicast_v4(&net::MDNS_V4_GROUP, &Ipv4Addr::LOCALHOST)
+            .join_multicast_v4(&net::MDNS_V4_GROUP, &interface)
             .ok()?;
-        socket.set_multicast_if_v4(&Ipv4Addr::LOCALHOST).ok()?;
+        socket.set_multicast_if_v4(&interface).ok()?;
         let client: std::net::UdpSocket = socket.into();
         client
             .set_read_timeout(Some(Duration::from_millis(150)))
             .ok()?;
         client.set_multicast_loop_v4(true).ok()?;
+        // Too short to be a DNS message, so the responder ignores it.
+        client
+            .send_to(b"reachable", SocketAddrV4::new(net::MDNS_V4_GROUP, port))
+            .ok()?;
         Some(client)
     }
 

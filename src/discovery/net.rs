@@ -358,7 +358,9 @@ mod tests {
             .expect("socket address")
             .port();
 
-        #[cfg(unix)]
+        // macOS refuses this bind, which is why the responder also sets
+        // SO_REUSEPORT. Linux accepts it for UDP, so there is nothing to refuse.
+        #[cfg(target_os = "macos")]
         {
             let only_reuse_address = Socket::new(Domain::IPV4, Type::DGRAM, Some(Protocol::UDP))
                 .expect("a UDP socket is available");

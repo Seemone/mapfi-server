@@ -257,12 +257,13 @@ impl Drop for Live {
 /// An observer of the mDNS group that coexists with the system daemon.
 ///
 /// It never holds UDP 5353 exclusively: the socket binds with `SO_REUSEADDR`
-/// plus `SO_REUSEPORT` and joins the group on every IPv4 interface the
+/// (plus `SO_REUSEPORT` on Unix) and joins the group on every IPv4 interface the
 /// cross-platform enumerator reports, so the same helper works on every Tier-1
 /// target without shelling out to an OS utility.
 fn observer() -> Option<UdpSocket> {
     let socket = Socket::new(Domain::IPV4, Type::DGRAM, Some(Protocol::UDP)).ok()?;
     socket.set_reuse_address(true).ok()?;
+    #[cfg(unix)]
     socket.set_reuse_port(true).ok()?;
     let address = SocketAddr::from((Ipv4Addr::UNSPECIFIED, MDNS_PORT));
     socket.bind(&address.into()).ok()?;

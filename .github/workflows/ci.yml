@@ -104,6 +104,12 @@ jobs:
             # substitution when timeout is absent.
             brew install coreutils
             echo "$(brew --prefix coreutils)/libexec/gnubin" >> "$GITHUB_PATH"
+            # macOS 15 blocks multicast ("No route to host") for programs
+            # without the Local Network permission, which nobody can grant on
+            # a hosted runner. Programs run as root are exempt (Apple TN3179),
+            # so cargo starts the test binaries through sudo.
+            runner_var="CARGO_TARGET_$(echo "${{ matrix.target }}" | tr 'a-z-' 'A-Z_')_RUNNER"
+            echo "$runner_var=sudo -E" >> "$GITHUB_ENV"
           fi
           echo "CARGO_BUILD_TARGET=${{ matrix.target }}" >> "$GITHUB_ENV"
 
