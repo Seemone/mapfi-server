@@ -21,3 +21,6 @@ design/.applying.d/
 lcov.info
 # Packed downloads
 /dist/
+# product-architect workspace state
+design/.capture/
+**/design/.capture/
