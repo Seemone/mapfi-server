@@ -1,5 +1,5 @@
 # A successful announcement on a real LAN interface is reported as success even when a loopback, point-to-point or tunnel interface fails to send.
-<!-- intent: derived 847ef8f..847ef8f sha256:f899bf91bc6d7cc8 -->
+<!-- intent: derived 5fe0d49..5fe0d49 sha256:f899bf91bc6d7cc8 -->
 
 ## Problem
 
@@ -11,7 +11,7 @@ A failed send on a non-LAN interface was turning a working mDNS announcement int
 
 ## Baseline and rules
 
-Trunk design at da9a98f.
+Trunk design at 54a7c29.
 
 ## Footprint
 
