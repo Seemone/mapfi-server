@@ -678,6 +678,12 @@ impl ProbeClient {
             .header(PROTOCOL_HEADER, HEADER_VALUE)
             .body(http_body_util::Full::new(Bytes::new()))
             .map_err(|error| error.to_string())?;
+        // The connection may still be finishing the previous response; a request
+        // sent before it is ready again fails at once.
+        self.sender
+            .ready()
+            .await
+            .map_err(|error| error.to_string())?;
         let response = self
             .sender
             .send_request(request)
