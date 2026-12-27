@@ -9,12 +9,24 @@ The app finds this server on your network and downloads test data from it to mea
 
 ## Getting started
 
-Run it on a computer connected to the router by cable if possible; otherwise the computer's own WiFi limits the result. You need [Rust](https://rustup.rs) 1.85 or later.
+Run it on a computer connected to the router by cable if possible; otherwise the computer's own WiFi limits the result.
 
-```sh
-cargo build --release
-./target/release/mapfi-server serve
-```
+1. Download the server for your computer:
+
+   | Computer | Download |
+   |---|---|
+   | Mac, Apple or Intel | [macOS](https://github.com/Seemone/mapfi-server/releases/latest/download/mapfi-server-macos-universal.tar.gz) |
+   | Windows | [Windows](https://github.com/Seemone/mapfi-server/releases/latest/download/mapfi-server-windows-x86_64.zip) |
+   | Linux, Intel/AMD | [Linux x86_64](https://github.com/Seemone/mapfi-server/releases/latest/download/mapfi-server-linux-x86_64.tar.gz) |
+   | Linux, 64-bit ARM such as a Raspberry Pi | [Linux aarch64](https://github.com/Seemone/mapfi-server/releases/latest/download/mapfi-server-linux-aarch64.tar.gz) |
+
+2. Unpack it, open a terminal in the new folder and start it:
+
+   ```sh
+   ./mapfi-server serve
+   ```
+
+   On Windows: `.\mapfi-server.exe serve`
 
 Now open the app: the server appears in the list by itself. If it doesn't, type the computer's address and the port (8787 unless you changed it).
 
@@ -37,6 +49,8 @@ All optional. A command-line option wins over the environment variable, which wi
 The server has no login and answers anyone who can reach it, so run it on a network you trust and don't open its port to the Internet. It stores no client data or measurements and makes no Internet connections.
 
 ## Development
+
+You need [Rust](https://rustup.rs) 1.85 or later. `cargo build --release` puts the program in `target/release`.
 
 ```sh
 cargo test --workspace --locked
