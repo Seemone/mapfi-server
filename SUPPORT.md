@@ -20,7 +20,7 @@ iOS only shows it to apps that may use your precise location. Open Settings → 
 
 ## Walls are missing or wrong
 
-Walk slowly, keep the lights on and point the camera at the walls. iPhones with LiDAR (Pro models) find walls best.
+Walk slowly, keep the lights on and point the camera at the walls. Surveys need an iPhone with LiDAR (Pro models from iPhone 12 Pro on). On other iPhones you can try the demo.
 
 ## How do I delete a survey?
 
